@@ -1,0 +1,60 @@
+[site]
+name = "InfoTheory"
+base_url = "https://infotheory.tech"
+brand_mark = "InfoTheory"
+brand_sub = "Practical Information Theory & AIT Toolkit"
+sidebar_note = "Please report issues, and do not be an excessive source of entropy to me or this site."
+spdx_license = "ISC OR Apache-2.0"
+copyright = "Copyright (c) 2026 Noah Cashin <noahc959@icloud.com>"
+
+[site.code_repository]
+repository = "turtle261/infotheory"
+remote = "github"
+branch = "python"
+local_path = "../.."
+
+[paths]
+markdown = "site/md"
+references = "site/references.bib"
+static = "site/static"
+generated = "site/generated"
+
+[navigation]
+items = [
+  { kind = "page", slug = "workspace", label = "Workspace" },
+  { kind = "page", slug = "library", label = "Library" },
+  { kind = "page", slug = "getting-started", label = "Getting Started" },
+  { kind = "page", slug = "about", label = "About" },
+  { kind = "external", href = "https://github.com/turtle261/infotheory", label = "Get Code" },
+  { kind = "external", href = "https://infotheory.dev", label = "Development Roadmap" },
+  { kind = "external", href = "https://docs.infotheory.dev/infotheory/", label = "Rust API Docs" },
+  { kind = "page", slug = "cmr", label = "CMR Network", class = "nav-link-cmr" },
+]
+
+[authoring]
+editor = "vim"
+terminal_renderer = "w3m -T text/html"
+pager = "less -R"
+
+[embeds.wasm]
+build_on_compile = true
+build_script = "site/wasm/build_workspace_wasm.sh"
+
+[embeds.widgets.workspace-app]
+type = "wasm-app"
+module_js = "./assets/wasm/infotheory_workspace.js"
+mount_id = "workspace-wasm"
+init_symbol = "run_operation"
+ready_event = "infotheory-wasm-ready"
+
+[validation.defaults]
+hard_levels = ["error"]
+require_bibliography_citations = false
+require_code_citations = false
+
+[development]
+default_host = "127.0.0.1"
+default_port = 8787
+open_browser = false
+respect_tmpdir = true
+default_tmpdir = "/var/tmp/siteman"

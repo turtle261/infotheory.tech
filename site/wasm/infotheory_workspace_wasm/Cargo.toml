@@ -1,0 +1,20 @@
+[package]
+name = "infotheory_workspace_wasm"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+wasm-bindgen = "0.2.100"
+serde = { version = "1", features = ["derive"] }
+serde-wasm-bindgen = "0.6"
+infotheory = { git = "https://github.com/turtle261/infotheory", branch = "python", default-features = false, features = ["backend-rosa"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+
+[workspace]

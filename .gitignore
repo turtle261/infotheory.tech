@@ -1,0 +1,5 @@
+/site/generated/
+/site/wasm/infotheory_workspace_wasm/target/
+/.venv/
+__pycache__/
+*.pyc

@@ -1,0 +1,538 @@
+{
+  "pages": {
+    "about": {
+      "code_citations": {}
+    },
+    "cmr": {
+      "code_citations": {}
+    },
+    "getting-started": {
+      "code_citations": {
+        "backend_build_ctx": {
+          "branch": "python",
+          "fallback_reason": null,
+          "line_end": 1540,
+          "line_start": 1540,
+          "path": "src/main.rs",
+          "permalink_commit": "a32b828b09feb159b3739993bd332a8fa4f28e6c",
+          "remote": "github",
+          "repository": "turtle261/infotheory",
+          "signature": "sig:build_ctx:b9a5feeb032b15f5f5dbb797",
+          "symbol": "build_ctx"
+        },
+        "cargo_config": {
+          "branch": "python",
+          "fallback_reason": "Cargo config is TOML and outside Rust symbol resolution scope.",
+          "line_end": 80,
+          "line_start": 1,
+          "path": ".cargo/config.toml",
+          "permalink_commit": "a32b828b09feb159b3739993bd332a8fa4f28e6c",
+          "remote": "github",
+          "repository": "turtle261/infotheory",
+          "signature": "sha256:b42376e6543cc71863c0f8a5",
+          "symbol": null
+        },
+        "cargo_workspace": {
+          "branch": "python",
+          "fallback_reason": "Cargo workspace manifest is TOML and line-based in this resolver.",
+          "line_end": 120,
+          "line_start": 1,
+          "path": "Cargo.toml",
+          "permalink_commit": "a32b828b09feb159b3739993bd332a8fa4f28e6c",
+          "remote": "github",
+          "repository": "turtle261/infotheory",
+          "signature": "sha256:de467f2948ed6bbad3106061",
+          "symbol": null
+        },
+        "cli_usage": {
+          "branch": "python",
+          "fallback_reason": null,
+          "line_end": 3068,
+          "line_start": 3068,
+          "path": "src/main.rs",
+          "permalink_commit": "a32b828b09feb159b3739993bd332a8fa4f28e6c",
+          "remote": "github",
+          "repository": "turtle261/infotheory",
+          "signature": "sig:print_usage:5c6b1ab77082e51f6d2dfd09",
+          "symbol": "print_usage"
+        },
+        "ite_readme": {
+          "branch": "python",
+          "fallback_reason": "Markdown documentation citation uses line fallback.",
+          "line_end": 180,
+          "line_start": 1,
+          "path": "ite-bench/README.md",
+          "permalink_commit": "a32b828b09feb159b3739993bd332a8fa4f28e6c",
+          "remote": "github",
+          "repository": "turtle261/infotheory",
+          "signature": "sha256:a0e6ea587b233e6a3b4d90c4",
+          "symbol": null
+        },
+        "ite_results": {
+          "branch": "python",
+          "fallback_reason": "Results markdown uses line fallback.",
+          "line_end": 200,
+          "line_start": 1,
+          "path": "ite-bench/RESULTS.md",
+          "permalink_commit": "a32b828b09feb159b3739993bd332a8fa4f28e6c",
+          "remote": "github",
+          "repository": "turtle261/infotheory",
+          "signature": "sha256:d67738d266cbc5bc3f88646a",
+          "symbol": null
+        },
+        "lib_surface": {
+          "branch": "python",
+          "fallback_reason": null,
+          "line_end": 266,
+          "line_start": 266,
+          "path": "src/lib.rs",
+          "permalink_commit": "a32b828b09feb159b3739993bd332a8fa4f28e6c",
+          "remote": "github",
+          "repository": "turtle261/infotheory",
+          "signature": "sig:set_default_ctx:2ee79a940977e01cd46f5b13",
+          "symbol": "set_default_ctx"
+        },
+        "readme": {
+          "branch": "python",
+          "fallback_reason": "Repository README is documentation and not symbol-addressable Rust code.",
+          "line_end": 260,
+          "line_start": 1,
+          "path": "README.md",
+          "permalink_commit": "a32b828b09feb159b3739993bd332a8fa4f28e6c",
+          "remote": "github",
+          "repository": "turtle261/infotheory",
+          "signature": "sha256:65b8a4c6db693cb275c9505f",
+          "symbol": null
+        },
+        "rwkv_coder_parse": {
+          "branch": "python",
+          "fallback_reason": null,
+          "line_end": 172,
+          "line_start": 172,
+          "path": "src/backends/mod.rs",
+          "permalink_commit": "a32b828b09feb159b3739993bd332a8fa4f28e6c",
+          "remote": "github",
+          "repository": "turtle261/infotheory",
+          "signature": "sig:parse_rwkv7_coder:e179375459a7ed6c5ac496a8",
+          "symbol": "parse_rwkv7_coder"
+        },
+        "rwkv_crate": {
+          "branch": "python",
+          "fallback_reason": "Module file has no distinct exported symbol matching historical citation label.",
+          "line_end": 120,
+          "line_start": 1,
+          "path": "src/backends/rwkvzip/mod.rs",
+          "permalink_commit": "a32b828b09feb159b3739993bd332a8fa4f28e6c",
+          "remote": "github",
+          "repository": "turtle261/infotheory",
+          "signature": "sha256:7d6e3656ab749445a6128732",
+          "symbol": null
+        },
+        "rwkv_model": {
+          "branch": "python",
+          "fallback_reason": null,
+          "line_end": 227,
+          "line_start": 227,
+          "path": "src/backends/rwkvzip/rwkv7/model.rs",
+          "permalink_commit": "a32b828b09feb159b3739993bd332a8fa4f28e6c",
+          "remote": "github",
+          "repository": "turtle261/infotheory",
+          "signature": "sig:Model:0eb820abbde3f634a20ae71e",
+          "symbol": "Model"
+        },
+        "vm_impl": {
+          "branch": "python",
+          "fallback_reason": null,
+          "line_end": 904,
+          "line_start": 904,
+          "path": "src/aixi/vm_nyx.rs",
+          "permalink_commit": "a32b828b09feb159b3739993bd332a8fa4f28e6c",
+          "remote": "github",
+          "repository": "turtle261/infotheory",
+          "signature": "sig:NyxVmEnvironment:af3599d35fe21469e34d0a42",
+          "symbol": "NyxVmEnvironment"
+        }
+      }
+    },
+    "library": {
+      "code_citations": {
+        "agent_config": {
+          "branch": "python",
+          "fallback_reason": null,
+          "line_end": 20,
+          "line_start": 20,
+          "path": "src/aixi/agent.rs",
+          "permalink_commit": "a32b828b09feb159b3739993bd332a8fa4f28e6c",
+          "remote": "github",
+          "repository": "turtle261/infotheory",
+          "signature": "sig:AgentConfig:f4c981c68e8423c291a60a67",
+          "symbol": "AgentConfig"
+        },
+        "aixi_mode": {
+          "branch": "python",
+          "fallback_reason": null,
+          "line_end": 2281,
+          "line_start": 2281,
+          "path": "src/main.rs",
+          "permalink_commit": "a32b828b09feb159b3739993bd332a8fa4f28e6c",
+          "remote": "github",
+          "repository": "turtle261/infotheory",
+          "signature": "sig:run_aixi_mode:6514ecb983dc2d92fdb09b06",
+          "symbol": "run_aixi_mode"
+        },
+        "backend_selection": {
+          "branch": "python",
+          "fallback_reason": null,
+          "line_end": 1540,
+          "line_start": 1540,
+          "path": "src/main.rs",
+          "permalink_commit": "a32b828b09feb159b3739993bd332a8fa4f28e6c",
+          "remote": "github",
+          "repository": "turtle261/infotheory",
+          "signature": "sig:build_ctx:b9a5feeb032b15f5f5dbb797",
+          "symbol": "build_ctx"
+        },
+        "batch_dispatch": {
+          "branch": "python",
+          "fallback_reason": null,
+          "line_end": 1927,
+          "line_start": 1927,
+          "path": "src/main.rs",
+          "permalink_commit": "a32b828b09feb159b3739993bd332a8fa4f28e6c",
+          "remote": "github",
+          "repository": "turtle261/infotheory",
+          "signature": "sig:process_json_line:edb70039859b8cadf3cac73c",
+          "symbol": "process_json_line"
+        },
+        "build_ctx": {
+          "branch": "python",
+          "fallback_reason": null,
+          "line_end": 1540,
+          "line_start": 1540,
+          "path": "src/main.rs",
+          "permalink_commit": "a32b828b09feb159b3739993bd332a8fa4f28e6c",
+          "remote": "github",
+          "repository": "turtle261/infotheory",
+          "signature": "sig:build_ctx:b9a5feeb032b15f5f5dbb797",
+          "symbol": "build_ctx"
+        },
+        "builtin_envs": {
+          "branch": "python",
+          "fallback_reason": null,
+          "line_end": 13,
+          "line_start": 13,
+          "path": "src/aixi/environment.rs",
+          "permalink_commit": "a32b828b09feb159b3739993bd332a8fa4f28e6c",
+          "remote": "github",
+          "repository": "turtle261/infotheory",
+          "signature": "sig:Environment:508724c370fbaafa84a86c8e",
+          "symbol": "Environment"
+        },
+        "cargo_features": {
+          "branch": "python",
+          "fallback_reason": "TOML dependency/features declarations are not symbol-resolvable Rust items.",
+          "line_end": 41,
+          "line_start": 21,
+          "path": "Cargo.toml",
+          "permalink_commit": "a32b828b09feb159b3739993bd332a8fa4f28e6c",
+          "remote": "github",
+          "repository": "turtle261/infotheory",
+          "signature": "sha256:16628015d6f0287f3ce416b2",
+          "symbol": null
+        },
+        "cli_dispatch": {
+          "branch": "python",
+          "fallback_reason": null,
+          "line_end": 3068,
+          "line_start": 3068,
+          "path": "src/main.rs",
+          "permalink_commit": "a32b828b09feb159b3739993bd332a8fa4f28e6c",
+          "remote": "github",
+          "repository": "turtle261/infotheory",
+          "signature": "sig:print_usage:5c6b1ab77082e51f6d2dfd09",
+          "symbol": "print_usage"
+        },
+        "ctw_core": {
+          "branch": "python",
+          "fallback_reason": null,
+          "line_end": 3116,
+          "line_start": 3116,
+          "path": "src/backends/ctw.rs",
+          "permalink_commit": "a32b828b09feb159b3739993bd332a8fa4f28e6c",
+          "remote": "github",
+          "repository": "turtle261/infotheory",
+          "signature": "sig:ContextTree:d01904ff52ce584d1a7efcb4",
+          "symbol": "ContextTree"
+        },
+        "fac_ctw_core": {
+          "branch": "python",
+          "fallback_reason": null,
+          "line_end": 3280,
+          "line_start": 3280,
+          "path": "src/backends/ctw.rs",
+          "permalink_commit": "a32b828b09feb159b3739993bd332a8fa4f28e6c",
+          "remote": "github",
+          "repository": "turtle261/infotheory",
+          "signature": "sig:FacContextTree:64dd58c252949402f8ce265f",
+          "symbol": "FacContextTree"
+        },
+        "ite_bench_readme": {
+          "branch": "python",
+          "fallback_reason": "Markdown documentation has no Rust symbol table; line-range fallback is required.",
+          "line_end": 120,
+          "line_start": 1,
+          "path": "ite-bench/README.md",
+          "permalink_commit": "a32b828b09feb159b3739993bd332a8fa4f28e6c",
+          "remote": "github",
+          "repository": "turtle261/infotheory",
+          "signature": "sha256:a0e6ea587b233e6a3b4d90c4",
+          "symbol": null
+        },
+        "ite_bench_results": {
+          "branch": "python",
+          "fallback_reason": "Markdown results file is non-symbolic documentation content.",
+          "line_end": 200,
+          "line_start": 1,
+          "path": "ite-bench/RESULTS.md",
+          "permalink_commit": "a32b828b09feb159b3739993bd332a8fa4f28e6c",
+          "remote": "github",
+          "repository": "turtle261/infotheory",
+          "signature": "sha256:d67738d266cbc5bc3f88646a",
+          "symbol": null
+        },
+        "ite_runner": {
+          "branch": "python",
+          "fallback_reason": "Lean code is outside Rust symbol parsing scope in current citation resolver.",
+          "line_end": 220,
+          "line_start": 1,
+          "path": "ite-bench/src/Runner.lean",
+          "permalink_commit": "a32b828b09feb159b3739993bd332a8fa4f28e6c",
+          "remote": "github",
+          "repository": "turtle261/infotheory",
+          "signature": "sha256:57e99acbea9711d813c2ecaa",
+          "symbol": null
+        },
+        "ncd_variants": {
+          "branch": "python",
+          "fallback_reason": null,
+          "line_end": 2231,
+          "line_start": 2231,
+          "path": "src/lib.rs",
+          "permalink_commit": "a32b828b09feb159b3739993bd332a8fa4f28e6c",
+          "remote": "github",
+          "repository": "turtle261/infotheory",
+          "signature": "sig:NcdVariant:b3fc9d5b3395bcef2576b646",
+          "symbol": "NcdVariant"
+        },
+        "predictor_trait": {
+          "branch": "python",
+          "fallback_reason": null,
+          "line_end": 19,
+          "line_start": 19,
+          "path": "src/aixi/model.rs",
+          "permalink_commit": "a32b828b09feb159b3739993bd332a8fa4f28e6c",
+          "remote": "github",
+          "repository": "turtle261/infotheory",
+          "signature": "sig:Predictor:f78f12d987c2553333f48e9a",
+          "symbol": "Predictor"
+        },
+        "rust_api": {
+          "branch": "python",
+          "fallback_reason": null,
+          "line_end": 266,
+          "line_start": 266,
+          "path": "src/lib.rs",
+          "permalink_commit": "a32b828b09feb159b3739993bd332a8fa4f28e6c",
+          "remote": "github",
+          "repository": "turtle261/infotheory",
+          "signature": "sig:set_default_ctx:2ee79a940977e01cd46f5b13",
+          "symbol": "set_default_ctx"
+        },
+        "rwkv_coder_parse": {
+          "branch": "python",
+          "fallback_reason": null,
+          "line_end": 172,
+          "line_start": 172,
+          "path": "src/backends/mod.rs",
+          "permalink_commit": "a32b828b09feb159b3739993bd332a8fa4f28e6c",
+          "remote": "github",
+          "repository": "turtle261/infotheory",
+          "signature": "sig:parse_rwkv7_coder:e179375459a7ed6c5ac496a8",
+          "symbol": "parse_rwkv7_coder"
+        },
+        "rwkv_model": {
+          "branch": "python",
+          "fallback_reason": null,
+          "line_end": 227,
+          "line_start": 227,
+          "path": "src/backends/rwkvzip/rwkv7/model.rs",
+          "permalink_commit": "a32b828b09feb159b3739993bd332a8fa4f28e6c",
+          "remote": "github",
+          "repository": "turtle261/infotheory",
+          "signature": "sig:Model:0eb820abbde3f634a20ae71e",
+          "symbol": "Model"
+        },
+        "vm_action_filter": {
+          "branch": "python",
+          "fallback_reason": null,
+          "line_end": 415,
+          "line_start": 415,
+          "path": "src/aixi/vm_nyx.rs",
+          "permalink_commit": "a32b828b09feb159b3739993bd332a8fa4f28e6c",
+          "remote": "github",
+          "repository": "turtle261/infotheory",
+          "signature": "sig:NyxActionFilter:f26ded22b8b5a4a72f21448b",
+          "symbol": "NyxActionFilter"
+        },
+        "vm_action_source": {
+          "branch": "python",
+          "fallback_reason": null,
+          "line_end": 306,
+          "line_start": 306,
+          "path": "src/aixi/vm_nyx.rs",
+          "permalink_commit": "a32b828b09feb159b3739993bd332a8fa4f28e6c",
+          "remote": "github",
+          "repository": "turtle261/infotheory",
+          "signature": "sig:NyxActionSource:ccb294e64e39429c1aebb897",
+          "symbol": "NyxActionSource"
+        },
+        "vm_config": {
+          "branch": "python",
+          "fallback_reason": null,
+          "line_end": 453,
+          "line_start": 453,
+          "path": "src/aixi/vm_nyx.rs",
+          "permalink_commit": "a32b828b09feb159b3739993bd332a8fa4f28e6c",
+          "remote": "github",
+          "repository": "turtle261/infotheory",
+          "signature": "sig:NyxVmConfig:0fe2a78979d4009a7872d05d",
+          "symbol": "NyxVmConfig"
+        },
+        "vm_obs_modes": {
+          "branch": "python",
+          "fallback_reason": null,
+          "line_end": 332,
+          "line_start": 332,
+          "path": "src/aixi/vm_nyx.rs",
+          "permalink_commit": "a32b828b09feb159b3739993bd332a8fa4f28e6c",
+          "remote": "github",
+          "repository": "turtle261/infotheory",
+          "signature": "sig:NyxObservationStreamMode:013dd5afcfc201d055bcc6b6",
+          "symbol": "NyxObservationStreamMode"
+        },
+        "vm_reward": {
+          "branch": "python",
+          "fallback_reason": null,
+          "line_end": 347,
+          "line_start": 347,
+          "path": "src/aixi/vm_nyx.rs",
+          "permalink_commit": "a32b828b09feb159b3739993bd332a8fa4f28e6c",
+          "remote": "github",
+          "repository": "turtle261/infotheory",
+          "signature": "sig:NyxRewardPolicy:841ea125318e74e1ddaa032a",
+          "symbol": "NyxRewardPolicy"
+        }
+      }
+    },
+    "workspace": {
+      "code_citations": {
+        "agent_config": {
+          "branch": "python",
+          "fallback_reason": null,
+          "line_end": 20,
+          "line_start": 20,
+          "path": "src/aixi/agent.rs",
+          "permalink_commit": "a32b828b09feb159b3739993bd332a8fa4f28e6c",
+          "remote": "github",
+          "repository": "turtle261/infotheory",
+          "signature": "sig:AgentConfig:f4c981c68e8423c291a60a67",
+          "symbol": "AgentConfig"
+        },
+        "aixi_mode": {
+          "branch": "python",
+          "fallback_reason": null,
+          "line_end": 2281,
+          "line_start": 2281,
+          "path": "src/main.rs",
+          "permalink_commit": "a32b828b09feb159b3739993bd332a8fa4f28e6c",
+          "remote": "github",
+          "repository": "turtle261/infotheory",
+          "signature": "sig:run_aixi_mode:6514ecb983dc2d92fdb09b06",
+          "symbol": "run_aixi_mode"
+        },
+        "batch_dispatch": {
+          "branch": "python",
+          "fallback_reason": null,
+          "line_end": 1927,
+          "line_start": 1927,
+          "path": "src/main.rs",
+          "permalink_commit": "a32b828b09feb159b3739993bd332a8fa4f28e6c",
+          "remote": "github",
+          "repository": "turtle261/infotheory",
+          "signature": "sig:process_json_line:edb70039859b8cadf3cac73c",
+          "symbol": "process_json_line"
+        },
+        "builtin_envs": {
+          "branch": "python",
+          "fallback_reason": null,
+          "line_end": 13,
+          "line_start": 13,
+          "path": "src/aixi/environment.rs",
+          "permalink_commit": "a32b828b09feb159b3739993bd332a8fa4f28e6c",
+          "remote": "github",
+          "repository": "turtle261/infotheory",
+          "signature": "sig:Environment:508724c370fbaafa84a86c8e",
+          "symbol": "Environment"
+        },
+        "cli_dispatch": {
+          "branch": "python",
+          "fallback_reason": null,
+          "line_end": 3068,
+          "line_start": 3068,
+          "path": "src/main.rs",
+          "permalink_commit": "a32b828b09feb159b3739993bd332a8fa4f28e6c",
+          "remote": "github",
+          "repository": "turtle261/infotheory",
+          "signature": "sig:print_usage:5c6b1ab77082e51f6d2dfd09",
+          "symbol": "print_usage"
+        },
+        "search_cli": {
+          "branch": "python",
+          "fallback_reason": null,
+          "line_end": 2554,
+          "line_start": 2554,
+          "path": "src/main.rs",
+          "permalink_commit": "a32b828b09feb159b3739993bd332a8fa4f28e6c",
+          "remote": "github",
+          "repository": "turtle261/infotheory",
+          "signature": "sig:search_command:0663d98ae73a99b3610de1e5",
+          "symbol": "search_command"
+        },
+        "search_impl": {
+          "branch": "python",
+          "fallback_reason": null,
+          "line_end": 129,
+          "line_start": 129,
+          "path": "src/search.rs",
+          "permalink_commit": "a32b828b09feb159b3739993bd332a8fa4f28e6c",
+          "remote": "github",
+          "repository": "turtle261/infotheory",
+          "signature": "sig:run_search:4a729376f77793aa4683b1fa",
+          "symbol": "run_search"
+        },
+        "vm_env": {
+          "branch": "python",
+          "fallback_reason": null,
+          "line_end": 904,
+          "line_start": 904,
+          "path": "src/aixi/vm_nyx.rs",
+          "permalink_commit": "a32b828b09feb159b3739993bd332a8fa4f28e6c",
+          "remote": "github",
+          "repository": "turtle261/infotheory",
+          "signature": "sig:NyxVmEnvironment:af3599d35fe21469e34d0a42",
+          "symbol": "NyxVmEnvironment"
+        }
+      }
+    }
+  }
+}
