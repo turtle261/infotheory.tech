@@ -1,10 +1,14 @@
+mod aixi_demo;
+
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use std::sync::Arc;
 use wasm_bindgen::prelude::*;
 
 const COMP_BACKEND_ZPAQ: &str = "zpaq";
 const COMP_BACKEND_RATE_AC: &str = "rate-ac";
 const COMP_BACKEND_RWKV7: &str = "rwkv7";
+const COMP_BACKEND_MAMBA: &str = "mamba";
 const RATE_BACKEND_ROSA: &str = "rosaplus";
 const RATE_BACKEND_CTW: &str = "ctw";
 const RATE_BACKEND_FAC_CTW: &str = "fac-ctw";
@@ -13,6 +17,12 @@ const RATE_BACKEND_MIXTURE: &str = "mixture";
 const RATE_BACKEND_MATCH: &str = "match";
 const RATE_BACKEND_SPARSE_MATCH: &str = "sparse-match";
 const RATE_BACKEND_PPMD: &str = "ppmd";
+const RATE_BACKEND_RWKV7: &str = "rwkv7";
+const RATE_BACKEND_MAMBA: &str = "mamba";
+pub(crate) const DEFAULT_HOSTED_RWKV_METHOD: &str =
+    "cfg:hidden=64,layers=1,intermediate=128,decay_rank=8,a_rank=8,v_rank=8,g_rank=16,seed=7,train=none,lr=0.0,stride=1";
+pub(crate) const DEFAULT_HOSTED_MAMBA_METHOD: &str =
+    "cfg:hidden=64,layers=1,intermediate=128,state=8,conv=3,dt_rank=4,seed=7,train=none,lr=0.0,stride=1";
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -84,11 +94,16 @@ fn parse_variant(v: Option<&str>) -> infotheory::NcdVariant {
 }
 
 fn unsupported(message: &str) -> JsValue {
-    serde_wasm_bindgen::to_value(&ErrorResponse {
+    to_js_value(&ErrorResponse {
         ok: false,
         error: message.to_string(),
     })
-    .unwrap_or(JsValue::NULL)
+}
+
+fn to_js_value<T: Serialize>(value: &T) -> JsValue {
+    value
+        .serialize(&serde_wasm_bindgen::Serializer::json_compatible())
+        .unwrap_or(JsValue::NULL)
 }
 
 fn normalize_backend(v: Option<&str>) -> Option<String> {
@@ -102,6 +117,33 @@ fn normalize_backend(v: Option<&str>) -> Option<String> {
 
 fn parse_max_order(req: &OperationRequest) -> i64 {
     req.max_order.unwrap_or(8)
+}
+
+fn hosted_method_or_default(raw: Option<&str>, default_method: &str) -> String {
+    raw.map(str::trim)
+        .filter(|value| !value.is_empty())
+        .unwrap_or(default_method)
+        .to_string()
+}
+
+pub(crate) fn hosted_rwkv_method(raw: Option<&str>) -> Result<String, String> {
+    let method = hosted_method_or_default(raw, DEFAULT_HOSTED_RWKV_METHOD);
+    match infotheory::rwkvzip::parse_method_spec(&method).map_err(|err| err.to_string())? {
+        infotheory::rwkvzip::MethodSpec::Online { .. } => Ok(method),
+        infotheory::rwkvzip::MethodSpec::File { .. } => {
+            Err("hosted wasm mode only supports cfg-based rwkv7 methods, not file-backed models".to_string())
+        }
+    }
+}
+
+pub(crate) fn hosted_mamba_method(raw: Option<&str>) -> Result<String, String> {
+    let method = hosted_method_or_default(raw, DEFAULT_HOSTED_MAMBA_METHOD);
+    match infotheory::mambazip::parse_method_spec(&method).map_err(|err| err.to_string())? {
+        infotheory::mambazip::MethodSpec::Online { .. } => Ok(method),
+        infotheory::mambazip::MethodSpec::File { .. } => {
+            Err("hosted wasm mode only supports cfg-based mamba methods, not file-backed models".to_string())
+        }
+    }
 }
 
 fn parse_mixture_kind(kind: &str) -> Result<infotheory::MixtureKind, String> {
@@ -156,6 +198,14 @@ fn parse_mixture_expert_backend(expert: &MixtureExpertRequest) -> Result<infothe
                 .unwrap_or(10),
             memory_mb: expert.memory_mb.unwrap_or(64),
         }),
+        RATE_BACKEND_RWKV7 => {
+            let method = hosted_rwkv_method(expert.method.as_deref())?;
+            Ok(infotheory::RateBackend::Rwkv7Method { method })
+        }
+        RATE_BACKEND_MAMBA => {
+            let method = hosted_mamba_method(expert.method.as_deref())?;
+            Ok(infotheory::RateBackend::MambaMethod { method })
+        }
         RATE_BACKEND_MIXTURE => Err("mixture experts cannot recursively use the 'mixture' backend".to_string()),
         other => Err(format!("unsupported mixture expert backend '{other}'")),
     }
@@ -268,6 +318,14 @@ fn parse_rate_backend(req: &OperationRequest) -> Result<infotheory::RateBackend,
                 .unwrap_or(10),
             memory_mb: 64,
         }),
+        RATE_BACKEND_RWKV7 => {
+            let method = hosted_rwkv_method(req.method.as_deref())?;
+            Ok(infotheory::RateBackend::Rwkv7Method { method })
+        }
+        RATE_BACKEND_MAMBA => {
+            let method = hosted_mamba_method(req.method.as_deref())?;
+            Ok(infotheory::RateBackend::MambaMethod { method })
+        }
         RATE_BACKEND_MIXTURE => {
             let spec = parse_mixture_spec(req)?;
             Ok(infotheory::RateBackend::Mixture {
@@ -294,7 +352,22 @@ fn parse_compression_backend(
             coder: infotheory::coders::CoderType::AC,
             framing: infotheory::compression::FramingMode::Raw,
         }),
-        COMP_BACKEND_RWKV7 => Err("compression backend 'rwkv7' requires model assets and is not available in hosted wasm mode".to_string()),
+        COMP_BACKEND_RWKV7 => {
+            let method = hosted_rwkv_method(req.method.as_deref())?;
+            Ok(infotheory::CompressionBackend::Rate {
+                rate_backend: infotheory::RateBackend::Rwkv7Method { method },
+                coder: infotheory::coders::CoderType::AC,
+                framing: infotheory::compression::FramingMode::Raw,
+            })
+        }
+        COMP_BACKEND_MAMBA => {
+            let method = hosted_mamba_method(req.method.as_deref())?;
+            Ok(infotheory::CompressionBackend::Rate {
+                rate_backend: infotheory::RateBackend::MambaMethod { method },
+                coder: infotheory::coders::CoderType::AC,
+                framing: infotheory::compression::FramingMode::Raw,
+            })
+        }
         other => Err(format!("unsupported compression backend '{other}' in hosted wasm mode")),
     }
 }
@@ -332,7 +405,9 @@ mod tests {
     fn zpaq_rate_backend_is_rejected_in_hosted_mode() {
         let mut req = base_request();
         req.rate_backend = Some(RATE_BACKEND_ZPAQ.to_string());
-        let err = parse_rate_backend(&req).expect_err("zpaq rate backend should be rejected");
+        let err = parse_rate_backend(&req)
+            .err()
+            .expect("zpaq rate backend should be rejected");
         assert!(err.contains("not available in hosted wasm mode"));
     }
 
@@ -368,19 +443,68 @@ mod tests {
             _ => panic!("expected mixture backend"),
         }
     }
+
+    #[test]
+    fn hosted_rwkv_cfg_rate_backend_parses() {
+        let mut req = base_request();
+        req.rate_backend = Some(RATE_BACKEND_RWKV7.to_string());
+        req.method = Some(DEFAULT_HOSTED_RWKV_METHOD.to_string());
+        let parsed = parse_rate_backend(&req).expect("rwkv7 backend should parse");
+        match parsed {
+            infotheory::RateBackend::Rwkv7Method { .. } => {}
+            _ => panic!("expected rwkv7 method backend"),
+        }
+    }
+
+    #[test]
+    fn hosted_mamba_cfg_rate_backend_parses() {
+        let mut req = base_request();
+        req.rate_backend = Some(RATE_BACKEND_MAMBA.to_string());
+        req.method = Some(DEFAULT_HOSTED_MAMBA_METHOD.to_string());
+        let parsed = parse_rate_backend(&req).expect("mamba backend should parse");
+        match parsed {
+            infotheory::RateBackend::MambaMethod { .. } => {}
+            _ => panic!("expected mamba method backend"),
+        }
+    }
 }
 
 #[wasm_bindgen]
 pub fn run_operation(request: JsValue) -> JsValue {
-    let parsed: Result<OperationRequest, _> = serde_wasm_bindgen::from_value(request);
-    let req = match parsed {
+    let parsed: Result<Value, _> = serde_wasm_bindgen::from_value(request);
+    let raw = match parsed {
         Ok(v) => v,
         Err(err) => {
             let err_val = ErrorResponse {
                 ok: false,
                 error: format!("invalid request: {err}"),
             };
-            return serde_wasm_bindgen::to_value(&err_val).unwrap_or(JsValue::NULL);
+            return to_js_value(&err_val);
+        }
+    };
+
+    let op = raw
+        .get("op")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .trim()
+        .to_ascii_lowercase();
+
+    if op.starts_with("aixi_demo_") {
+        return match aixi_demo::handle_request(raw) {
+            Ok(response) => to_js_value(&response),
+            Err(err) => unsupported(&err),
+        };
+    }
+
+    let req: OperationRequest = match serde_json::from_value(raw) {
+        Ok(v) => v,
+        Err(err) => {
+            let err_val = ErrorResponse {
+                ok: false,
+                error: format!("invalid request: {err}"),
+            };
+            return to_js_value(&err_val);
         }
     };
 
@@ -458,7 +582,7 @@ pub fn run_operation(request: JsValue) -> JsValue {
     };
 
     match compute() {
-        Ok(response) => serde_wasm_bindgen::to_value(&response).unwrap_or(JsValue::NULL),
-        Err(err) => serde_wasm_bindgen::to_value(&ErrorResponse { ok: false, error: err }).unwrap_or(JsValue::NULL),
+        Ok(response) => to_js_value(&response),
+        Err(err) => to_js_value(&ErrorResponse { ok: false, error: err }),
     }
 }

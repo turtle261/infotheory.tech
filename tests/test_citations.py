@@ -12,7 +12,7 @@ from siteman.citations import (
 )
 
 
-REPO_ROOT = pathlib.Path(__file__).resolve().parents[3]
+REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 
 def test_resolve_symbol_citation_and_urls() -> None:

@@ -2,8 +2,8 @@
 name = "InfoTheory"
 base_url = "https://infotheory.tech"
 brand_mark = "InfoTheory"
-brand_sub = "Practical Information Theory & AIT Toolkit"
-sidebar_note = "Please report issues, and do not be an excessive source of entropy to me or this site."
+brand_sub = "Practical Information Theory, AIT, and Universal-AI Tooling"
+sidebar_note = "Formal pages on this site are being updated toward live-code and literature-backed documentation."
 spdx_license = "ISC OR Apache-2.0"
 copyright = "Copyright (c) 2026 Noah Cashin <noahc959@icloud.com>"
 
@@ -11,7 +11,7 @@ copyright = "Copyright (c) 2026 Noah Cashin <noahc959@icloud.com>"
 repository = "turtle261/infotheory"
 remote = "github"
 branch = "python"
-local_path = "../.."
+local_path = ".."
 
 [paths]
 markdown = "site/md"
@@ -22,9 +22,11 @@ generated = "site/generated"
 [navigation]
 items = [
   { kind = "page", slug = "workspace", label = "Workspace" },
+  { kind = "page", slug = "agents", label = "Agents" },
   { kind = "page", slug = "library", label = "Library" },
   { kind = "page", slug = "getting-started", label = "Getting Started" },
   { kind = "page", slug = "about", label = "About" },
+  { kind = "page", slug = "benchmarks", label = "Benchmarks" },
   { kind = "external", href = "https://github.com/turtle261/infotheory", label = "Get Code" },
   { kind = "external", href = "https://infotheory.dev", label = "Development Roadmap" },
   { kind = "external", href = "https://docs.infotheory.dev/infotheory/", label = "Rust API Docs" },

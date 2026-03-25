@@ -1,265 +1,138 @@
 +++
 title = "Getting Started"
 page_title = "InfoTheory - Getting Started"
-subtitle = "From install to first experiment in minutes."
-header_note = "CLI-first design. This UI mirrors common CLI workflows."
-description = "Get started with InfoTheory: clone, build, run CLI primitives, use Rust APIs, and configure advanced backends including RWKV and VM-enabled Universal AI Approximation."
+subtitle = "Build the current codebase, run the CLI, and reach the agent path quickly."
+header_note = "These steps match the repository as it exists now."
+description = "Getting started with the current InfoTheory repository: build the feature-gated CLI, understand the backend surface, run first metrics, and launch MC-AIXI or AIQI locally."
 formality = "formal"
 sidebar = true
 sidebar_label = "Getting Started"
 validation = { require_code_citations = true, require_bibliography_citations = false }
 
-[citations.code.readme]
-label = "Project README (build + usage)"
+[citations.code.cargo_manifest]
+label = "Cargo workspace and feature layout"
 repository = "turtle261/infotheory"
 remote = "github"
 branch = "python"
-permalink_commit = "a32b828b09feb159b3739993bd332a8fa4f28e6c"
-path = "README.md"
-line_start = 1
-line_end = 260
-fallback_reason = "Repository README is documentation and not symbol-addressable Rust code."
-
-[citations.code.cargo_config]
-label = "Build config (.cargo/config.toml)"
-repository = "turtle261/infotheory"
-remote = "github"
-branch = "python"
-permalink_commit = "a32b828b09feb159b3739993bd332a8fa4f28e6c"
-path = ".cargo/config.toml"
-line_start = 1
-line_end = 80
-fallback_reason = "Cargo config is TOML and outside Rust symbol resolution scope."
-
-[citations.code.cargo_workspace]
-label = "Cargo workspace (Cargo.toml)"
-repository = "turtle261/infotheory"
-remote = "github"
-branch = "python"
-permalink_commit = "a32b828b09feb159b3739993bd332a8fa4f28e6c"
+permalink_commit = "7ed7fcde3a3d361cc897c8833931ae267c9b36eb"
 path = "Cargo.toml"
 line_start = 1
-line_end = 120
-fallback_reason = "Cargo workspace manifest is TOML and line-based in this resolver."
+line_end = 90
+fallback_reason = "Cargo workspace metadata is TOML and therefore cited with a line-range fallback."
 
-[citations.code.cli_usage]
-label = "CLI usage/help text and primitive dispatch"
+[citations.code.readme_build]
+label = "Build and platform notes"
 repository = "turtle261/infotheory"
 remote = "github"
 branch = "python"
-permalink_commit = "a32b828b09feb159b3739993bd332a8fa4f28e6c"
+permalink_commit = "7ed7fcde3a3d361cc897c8833931ae267c9b36eb"
+path = "README.md"
+line_start = 40
+line_end = 105
+fallback_reason = "Build notes are maintained in the repository README and require line-range fallback."
+
+[citations.code.cli_usage]
+label = "CLI usage/help text"
+repository = "turtle261/infotheory"
+remote = "github"
+branch = "python"
+permalink_commit = "7ed7fcde3a3d361cc897c8833931ae267c9b36eb"
 path = "src/main.rs"
 symbol = "print_usage"
 
-[citations.code.lib_surface]
-label = "Public Rust API surface (lib.rs)"
+[citations.code.build_ctx]
+label = "CLI backend construction"
 repository = "turtle261/infotheory"
 remote = "github"
 branch = "python"
-permalink_commit = "a32b828b09feb159b3739993bd332a8fa4f28e6c"
-path = "src/lib.rs"
-symbol = "set_default_ctx"
-
-[citations.code.rwkv_crate]
-label = "RWKV backend module tree"
-repository = "turtle261/infotheory"
-remote = "github"
-branch = "python"
-permalink_commit = "a32b828b09feb159b3739993bd332a8fa4f28e6c"
-path = "src/backends/rwkvzip/mod.rs"
-line_start = 1
-line_end = 120
-fallback_reason = "Module file has no distinct exported symbol matching historical citation label."
-
-[citations.code.rwkv_model]
-label = "RWKV model implementation"
-repository = "turtle261/infotheory"
-remote = "github"
-branch = "python"
-permalink_commit = "a32b828b09feb159b3739993bd332a8fa4f28e6c"
-path = "src/backends/rwkvzip/rwkv7/model.rs"
-symbol = "Model"
-
-[citations.code.rwkv_coder_parse]
-label = "RWKV coder parsing"
-repository = "turtle261/infotheory"
-remote = "github"
-branch = "python"
-permalink_commit = "a32b828b09feb159b3739993bd332a8fa4f28e6c"
-path = "src/backends/mod.rs"
-symbol = "parse_rwkv7_coder"
-
-[citations.code.backend_build_ctx]
-label = "Compression backend construction"
-repository = "turtle261/infotheory"
-remote = "github"
-branch = "python"
-permalink_commit = "a32b828b09feb159b3739993bd332a8fa4f28e6c"
+permalink_commit = "7ed7fcde3a3d361cc897c8833931ae267c9b36eb"
 path = "src/main.rs"
 symbol = "build_ctx"
 
-[citations.code.vm_impl]
-label = "Nyx VM environment implementation"
+[citations.code.python_ext_manifest]
+label = "Python extension crate manifest"
 repository = "turtle261/infotheory"
 remote = "github"
 branch = "python"
-permalink_commit = "a32b828b09feb159b3739993bd332a8fa4f28e6c"
-path = "src/aixi/vm_nyx.rs"
-symbol = "NyxVmEnvironment"
-
-[citations.code.ite_readme]
-label = "ite-bench README"
-repository = "turtle261/infotheory"
-remote = "github"
-branch = "python"
-permalink_commit = "a32b828b09feb159b3739993bd332a8fa4f28e6c"
-path = "ite-bench/README.md"
+permalink_commit = "7ed7fcde3a3d361cc897c8833931ae267c9b36eb"
+path = "infotheory_py/Cargo.toml"
 line_start = 1
-line_end = 180
-fallback_reason = "Markdown documentation citation uses line fallback."
+line_end = 40
+fallback_reason = "Python extension packaging lives in Cargo metadata and is cited via line-range fallback."
 
-[citations.code.ite_results]
-label = "ite-bench results"
+[citations.code.python_agent]
+label = "Python agent runner"
 repository = "turtle261/infotheory"
 remote = "github"
 branch = "python"
-permalink_commit = "a32b828b09feb159b3739993bd332a8fa4f28e6c"
-path = "ite-bench/RESULTS.md"
-line_start = 1
-line_end = 200
-fallback_reason = "Results markdown uses line fallback."
+permalink_commit = "7ed7fcde3a3d361cc897c8833931ae267c9b36eb"
+path = "infotheory_py/src/lib.rs"
+symbol = "run_agent_with_environment"
 +++
 
-## 1. Requirements
+## 1. Build the CLI first
 
-The project targets x86_64 and is tested on Linux. It can work on other OSes, but you may need minor configuration.
-
-### Linux
-
-Install Rust via rustup, plus clang++ and lld from your package manager.
-
-### FreeBSD
-
-`pkg install rust`
-
-### OpenBSD
-
-`pkg_add rust`
-
-### NetBSD
-
-`pkg_add rust clang lld` and disable LTO in `.cargo/config.toml`.
-
-If your OS enforces W^X or you are not on x86_64, set `CARGO_FEATURE_NOJIT=1` to disable the ZPAQ JIT. Otherwise NCD can be inaccurate at runtime.
-
-Code references:
-
-- [[code:readme]]
-- [[code:cargo_config]]
-
-## 2. Build the CLI
-
-Clone the repo and build the binary:
+The `infotheory` binary is feature-gated, so the reliable first build is:
 
 ```bash
 git clone --recursive https://github.com/turtle261/infotheory
 cd infotheory
-cargo build --release
+cargo build --release --features cli --bin infotheory
 ```
 
-The CLI binary will be available at `./target/release/infotheory`.
+That gives you the current CLI surface under `./target/release/infotheory`.
 
 Code references:
 
-- [[code:cargo_workspace]]
+- [[code:cargo_manifest]]
+- [[code:readme_build]]
 
-## 3. Basic CLI usage
+## 2. Understand what ships by default
+
+The crate defaults already include the main backend families, but the CLI itself still needs the `cli` feature. VM-backed environments are a separate optional build because they depend on the Nyx stack and Linux/KVM-oriented infrastructure.
+
+For most documentation and benchmarking work, start with the native CLI build above and only add VM support when you explicitly want Nyx-backed environments.
+
+Code references:
+
+- [[code:cargo_manifest]]
+
+## 3. Run a few primitives
 
 ```bash
-# Mutual information with ROSAPlus (order 8)
 ./target/release/infotheory mi file1.txt file2.txt 8
-
-# NTE using CTW
 ./target/release/infotheory nte file1.txt file2.txt --rate-backend ctw
-
-# NCD with custom ZPAQ method
-./target/release/infotheory ncd file1.txt file2.txt 5
-
-# Mixture rate backend (spec file)
-./target/release/infotheory h file1.txt --rate-backend mixture --method mixture.json
+./target/release/infotheory ncd a.bin b.bin --compression-backend rate-ac --rate-backend fac-ctw --method 16
 ```
 
-Inputs are file based, so you can feed any preprocessing pipeline as long as it emits files or byte streams.
+The CLI can switch backend families without changing the outer command shape. That is the main idea to keep in mind when reading the rest of the docs: most of the tooling is one binary with backend selection rather than many separate tools.
 
-External reference: [ROSAPlus](https://github.com/bcml-labs/rosa-plus).
+Code references:
+
+- [[code:cli_usage]]
+- [[code:build_ctx]]
+
+## 4. Launch the agent path
+
+The agent entrypoint is:
+
+```bash
+./target/release/infotheory aixi aixi_confs/ui_coin_flip.json
+```
+
+Use `planner: "mc-aixi"` for the tree-search path or `planner: "aiqi"` for the return-prediction path. The same command is used for both.
+
+See [Agents](./agents.html) for the planner-specific details and [Benchmarks](./benchmarks.html) for reproduction against PyAIXI and MC-AIXI C++.
 
 Code references:
 
 - [[code:cli_usage]]
 
-## 4. Use as a Rust library
+## 5. Python bindings exist too
 
-Add the crate via a path or git dependency:
-
-```toml
-[dependencies]
-infotheory = { path = "." }
-```
-
-```rust
-use infotheory::*;
-
-let h = entropy_rate_bytes(data, 8);
-set_default_ctx(InfotheoryCtx::new(
-    RateBackend::Ctw { depth: 32 },
-    CompressionBackend::default()
-));
-```
-
-For multivariate use cases that need high performance, the Rust API provides the low-level control needed for optimized pipelines.
+The repository also ships a Python extension crate. That matters for benchmarking, scripting, and parity checks with external baselines, even if the Rust CLI remains the primary user-facing surface.
 
 Code references:
 
-- [[code:lib_surface]]
-
-## 5. Optional components
-
-### [RWKV7](https://arxiv.org/abs/2503.14456)
-
-This repository includes an RWKV7-based backend and model code paths for byte-level inference and compression-oriented usage.
-
-```bash
-# Build infotheory release binary
-cargo build --release --features cli
-
-# Use RWKV backend via backend configuration path
-export RWKV7_MODEL_PATH=./rwkv-model.safetensors
-./target/release/infotheory ncd a.bin b.bin --compression-backend rwkv7 --method ac
-./target/release/infotheory ncd a.bin b.bin --compression-backend rwkv7 --method rans
-```
-
-Code references:
-
-- [[code:rwkv_crate]]
-- [[code:rwkv_model]]
-- [[code:rwkv_coder_parse]]
-- [[code:backend_build_ctx]]
-
-### VM feature (VM-backed AIXI)
-
-Enable with `cargo build --release --features vm` and provide a kernel image and rootfs for Firecracker.
-
-VM mode uses nyx-lite + Firecracker (Linux/KVM) with snapshot-based resets and a shared-memory protocol (OBS/REW/DONE framing). Performance depends on hardware and guest behavior.
-
-Code references:
-
-- [[code:vm_impl]]
-
-### Lean validation (ite-bench)
-
-Run `lake build` and `lake exe runner` inside `./ite-bench` to validate estimators against oracle truths and identities.
-
-Code references:
-
-- [[code:ite_readme]]
-- [[code:ite_results]]
+- [[code:python_ext_manifest]]
+- [[code:python_agent]]

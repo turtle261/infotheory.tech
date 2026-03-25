@@ -1,100 +1,70 @@
-# InfoTheory newsite (compiler + authoring workspace)
+# InfoTheory site workspace
 
-This directory is a conversion-first migration target for `infotheory.tech`.
+This directory contains the current `infotheory.tech` source tree:
 
-It implements a **site compiler** and **interactive authoring CLI** (`siteman`) with:
-
-- Markdown + TOML front matter source of truth (`site/md`)
-- Unified site metadata/config (`site/config.toml`)
-- Structured code citations (symbol-aware first, line-range fallback with explicit reason)
-- Bibliography handling (`site/references.bib`)
-- Deterministic generated output (`site/generated`, disposable, gitignored)
-- Real WASM workspace module built from `turtle261/infotheory` branch `python`
-- Preview and local development hosting workflow
-
-## Layout
-
-- `siteman.py` — CLI entrypoint
-- `src/siteman/` — compiler and workflow implementation
-- `site/md/` — markdown content pages (human-edited source)
-- `site/config.toml` — navigation/layout/embed/validation config
-- `site/references.bib` — non-code citations
-- `site/wasm/` — real WASM workspace crate + build script
-- `site/static/` — shared static assets copied into generated output
-- `site/generated/` — compiled output (HTML/assets/sitemap/robots)
+- `site/md/` for markdown pages with TOML front matter
+- `site/references.bib` for external citations
+- `src/siteman/` for the site compiler and authoring workflow
+- `site/static/` for copied assets
+- `site/wasm/` for the real browser workspace bundle
+- `site/generated/` for disposable build output
 
 ## Prerequisites
 
 - Python 3.12+
 - `uv`
+- Rust toolchain
 - `wasm-pack`
-- Rust toolchain (`cargo`)
-- terminal renderer such as `w3m`
+- an optional terminal HTML renderer such as `w3m`
 
 ## Setup
 
 ```bash
-cd infotheory.tech/newsite
+cd infotheory.tech
 TMPDIR=/var/tmp/siteman uv sync
 ```
 
-## Commands
+## Common commands
 
-Compile site output:
+Build the site:
 
 ```bash
 TMPDIR=/var/tmp/siteman uv run python3 siteman.py build
 ```
 
-Validate citations/links (same compile pipeline):
+Compile and validate citations:
 
 ```bash
 TMPDIR=/var/tmp/siteman uv run python3 siteman.py validate
 ```
 
-Preview one page in terminal HTML renderer:
+Preview a page in a terminal renderer:
 
 ```bash
-TMPDIR=/var/tmp/siteman uv run python3 siteman.py preview cmr
+TMPDIR=/var/tmp/siteman uv run python3 siteman.py preview workspace
 ```
 
-Serve locally for browser-based development:
+Serve locally:
 
 ```bash
 TMPDIR=/var/tmp/siteman uv run python3 siteman.py serve --host 127.0.0.1 --port 8787 --open-browser
 ```
 
-Configure editor and terminal renderer:
+Run the full headless browser validation for the hosted workspace:
 
 ```bash
-TMPDIR=/var/tmp/siteman uv run python3 siteman.py configure --editor "nvim" --renderer "w3m -T text/html"
+./run_browser_tests.sh
 ```
 
-Edit an existing page and preview immediately:
+Create a new page:
 
 ```bash
-TMPDIR=/var/tmp/siteman uv run python3 siteman.py edit library --preview-after
-```
-
-Create a new markdown page from template:
-
-```bash
-TMPDIR=/var/tmp/siteman uv run python3 siteman.py new-page experiments "Experiments"
+TMPDIR=/var/tmp/siteman uv run python3 siteman.py new-page notes "Notes"
 ```
 
 ## Validation model
 
-- Per-page `formality` is explicit front matter.
-- Formal pages enforce strict policy (`error` severity fails build).
-- Informal pages still compile with looser requirements.
-- Code citations support drift notices by comparing current signature/hash to stored state in `site/citation_state.json`.
-
-## WASM workspace
-
-Build script:
-
-```bash
-TMPDIR=/var/tmp/siteman bash site/wasm/build_workspace_wasm.sh
-```
-
-The resulting bundle is emitted into `site/generated/assets/wasm/` and loaded declaratively from `workspace.md` through `[[embed:workspace-app]]`.
+- Formal pages can require bibliography citations, code citations, or both.
+- Code citations prefer symbol resolution and fall back to line ranges only with an explicit reason.
+- Citation drift is tracked in `site/citation_state.json`.
+- The WASM workspace is built through `site/wasm/build_workspace_wasm.sh` and emitted under `site/generated/assets/wasm/`.

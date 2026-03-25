@@ -1,129 +1,78 @@
 +++
 title = "Workspace"
-page_title = "InfoTheory - Practical Information Theory & AIT Toolkit"
+page_title = "InfoTheory - Workspace"
 subtitle = "Use the infotheory library from your browser. This does not fully encapsulate all functionality of the library"
 header_note = "Uploads/URLs are handled inside your web browser, and is not uploaded anywhere. We do not track user activity, nor view, analyze, or otherwise snoop on provided information."
-description = "InfoTheory workspace for practical information theory and AIT: entropy, mutual information, NCD, rate backends, and interactive CLI experimentation in the browser."
+description = "InfoTheory workspace for practical information theory and AIT: entropy, mutual information, NCD, rate backends, and interactive experimentation in the browser."
 formality = "formal"
 sidebar = true
 sidebar_label = "Workspace"
 validation = { require_code_citations = true, require_bibliography_citations = false }
 
-[citations.code.batch_dispatch]
-label = "Batch JSONL op dispatch (process_json_line)"
+[citations.code.workspace_batch]
+label = "Batch JSONL operation dispatch"
 repository = "turtle261/infotheory"
 remote = "github"
 branch = "python"
-permalink_commit = "a32b828b09feb159b3739993bd332a8fa4f28e6c"
+permalink_commit = "7ed7fcde3a3d361cc897c8833931ae267c9b36eb"
 path = "src/main.rs"
 symbol = "process_json_line"
 
-[citations.code.search_impl]
-label = "Search implementation (run_search)"
+[citations.code.workspace_search]
+label = "Search pipeline entrypoint"
 repository = "turtle261/infotheory"
 remote = "github"
 branch = "python"
-permalink_commit = "a32b828b09feb159b3739993bd332a8fa4f28e6c"
+permalink_commit = "7ed7fcde3a3d361cc897c8833931ae267c9b36eb"
 path = "src/search.rs"
 symbol = "run_search"
 
-[citations.code.search_cli]
-label = "Search CLI command parsing (search_command)"
+[citations.code.workspace_aixi]
+label = "AIXI CLI mode"
 repository = "turtle261/infotheory"
 remote = "github"
 branch = "python"
-permalink_commit = "a32b828b09feb159b3739993bd332a8fa4f28e6c"
-path = "src/main.rs"
-symbol = "search_command"
-
-[citations.code.aixi_mode]
-label = "AIXI mode (run_aixi_mode)"
-repository = "turtle261/infotheory"
-remote = "github"
-branch = "python"
-permalink_commit = "a32b828b09feb159b3739993bd332a8fa4f28e6c"
+permalink_commit = "7ed7fcde3a3d361cc897c8833931ae267c9b36eb"
 path = "src/main.rs"
 symbol = "run_aixi_mode"
 
-[citations.code.agent_config]
-label = "AgentConfig and world model selection"
-repository = "turtle261/infotheory"
-remote = "github"
-branch = "python"
-permalink_commit = "a32b828b09feb159b3739993bd332a8fa4f28e6c"
-path = "src/aixi/agent.rs"
-symbol = "AgentConfig"
-
-[citations.code.builtin_envs]
-label = "Built-in environments"
-repository = "turtle261/infotheory"
-remote = "github"
-branch = "python"
-permalink_commit = "a32b828b09feb159b3739993bd332a8fa4f28e6c"
-path = "src/aixi/environment.rs"
-symbol = "Environment"
-
-[citations.code.vm_env]
-label = "VM-backed environments (nyx-lite)"
-repository = "turtle261/infotheory"
-remote = "github"
-branch = "python"
-permalink_commit = "a32b828b09feb159b3739993bd332a8fa4f28e6c"
-path = "src/aixi/vm_nyx.rs"
-symbol = "NyxVmEnvironment"
-
-[citations.code.cli_dispatch]
-label = "CLI help text + primitive dispatch"
-repository = "turtle261/infotheory"
-remote = "github"
-branch = "python"
-permalink_commit = "a32b828b09feb159b3739993bd332a8fa4f28e6c"
-path = "src/main.rs"
-symbol = "print_usage"
 +++
 
 ## Overview
 
-InfoTheory provides fast estimators for entropy, mutual information, compression distances, and predictive rate modeling ([ROSAPlus](https://github.com/bcml-labs/rosa-plus), CTW).
+InfoTheory provides fast estimators for entropy, mutual information, compression distances, predictive rate modeling, and Universal AI experimentation.
 
-This workspace allows you to experiment without downloading anything, as it runs on your browser using WebAssembly!
+This workspace lets you experiment in the browser for the currently exposed surface, while keeping inputs local to your browser tab.
 
-Welcome! Get to experimenting, or read more if you prefer via the sidebar.
-
-## Workspace
-
-Use the workspace tabs to run Batch JSONL, inspect the search pipeline setup, review AIXI snapshots, and run CLI primitives.
+## Hosted workspace
 
 [[embed:workspace-app]]
 
-The hosted workspace keeps all inputs in-browser and does not upload your data.
+## Included browser tools
 
-## Code References
+The current workspace includes:
 
-### Batch JSONL
-
-Code references:
-
-- [[code:batch_dispatch]]
-
-### Search
+- Batch JSONL requests for common metrics.
+- A CLI-style runner for entropy, MI, NCD, and related operations.
+- Mixture-spec authoring for the hosted rate-coded path.
+- Search-pipeline inspection and AIXI evaluation views.
 
 Code references:
 
-- [[code:search_impl]]
-- [[code:search_cli]]
-
-### AIXI
+- [[code:workspace_batch]]
 
 Code references:
 
-- [[code:aixi_mode]]
-- [[code:agent_config]]
-- [[code:builtin_envs]]
-- [[code:vm_env]]
+- [[code:workspace_search]]
+- [[code:workspace_aixi]]
 
-### CLI Runner
+## Launch the full stack locally
 
-Code references:
+Use the local binary when you want the complete product surface:
 
-- [[code:cli_dispatch]]
+```bash
+cargo build --release --features cli --bin infotheory
+./target/release/infotheory --help
+```
+
+For the planner-specific details, see [Agents](./agents.html). For reproduction against external baselines, see [Benchmarks](./benchmarks.html).

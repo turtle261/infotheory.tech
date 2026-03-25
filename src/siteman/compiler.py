@@ -526,6 +526,7 @@ class SiteCompiler:
             for path in self.generated_dir.rglob("*")
             if path.is_file()
         }
+        known_assets |= {f"./{name}" for name in output_html}
         known_assets |= {path[2:] for path in known_assets if path.startswith("./")}
         known_assets.add("/")
 

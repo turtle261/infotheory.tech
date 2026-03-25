@@ -24,6 +24,8 @@ def test_compile_generates_core_outputs_and_manifest() -> None:
 
     assert result.output_dir == GENERATED_DIR
     assert (GENERATED_DIR / "index.html").exists()
+    assert (GENERATED_DIR / "agents.html").exists()
+    assert (GENERATED_DIR / "benchmarks.html").exists()
     assert (GENERATED_DIR / "library.html").exists()
     assert (GENERATED_DIR / "about.html").exists()
     assert (GENERATED_DIR / "cmr.html").exists()
@@ -68,7 +70,12 @@ def test_workspace_page_preserves_hosted_controls() -> None:
 
     assert 'option value="rate-ac"' in workspace_js
     assert 'option value="zpaq"' not in workspace_js
-    assert 'option value="rwkv7"' not in workspace_js
+    assert 'option value="rwkv7"' in workspace_js
+    assert 'option value="mamba"' in workspace_js
+    assert "AIXI Runner" in workspace_js
+    assert "Primitive Runner" in workspace_js
+    assert "AIXI Evaluation" not in workspace_js
+    assert "CLI Runner" not in workspace_js
     assert 'data-tab="custom"' not in workspace_js
     assert 'id="custom-run"' not in workspace_js
     assert 'id="mixture-panel"' in workspace_js
@@ -79,6 +86,16 @@ def test_workspace_page_preserves_hosted_controls() -> None:
     assert '"op":"metrics"' not in workspace_js
     assert 'id="workspace-wasm"' in index_html
     assert "Workspace" in index_html
+
+
+def test_browser_validation_script_is_present() -> None:
+    script = PROJECT_ROOT / "run_browser_tests.sh"
+    content = script.read_text(encoding="utf-8")
+
+    assert script.exists()
+    assert "RUN_BROWSER_TESTS=1" in content
+    assert "playwright install chromium" in content
+    assert "pytest tests/test_browser_workspace.py" in content
 
 
 def test_cmr_bibliography_citations_resolve() -> None:

@@ -3,8 +3,8 @@ const WORKSPACE_SHELL_HTML = `
   <div class="tabbar">
     <button class="tab" data-tab="batch">Batch JSONL</button>
     <button class="tab" data-tab="search">Search</button>
-    <button class="tab" data-tab="aixi">AIXI Evaluation</button>
-    <button class="tab active" data-tab="cli">CLI Runner</button>
+    <button class="tab" data-tab="aixi">AIXI Runner</button>
+    <button class="tab active" data-tab="cli">Primitive Runner</button>
   </div>
 
   <div class="tabpanel" data-tab-panel="batch">
@@ -72,33 +72,219 @@ const WORKSPACE_SHELL_HTML = `
   </div>
 
   <div class="tabpanel" data-tab-panel="aixi">
-    <div class="panel">
-      <p>
-        AIXI runs are precomputed offline and summarized here to avoid heavy compute in the UI.
-        The snapshot shows the end of a run: actions, observations, and rewards.
-      </p>
-      <label>
-        Evaluation run
-        <select id="aixi-example"></select>
-      </label>
+    <div class="panel aixi-panel">
+      <div class="aixi-hero">
+        <div>
+          <div class="label">Interactive AIXI Lab</div>
+          <p class="hint">
+            Configure MC-AIXI or AIQI, run the planner directly in the browser, and inspect the
+            trace live with reward curves, playback, and environment views.
+          </p>
+        </div>
+        <div class="aixi-runtime-strip" id="aixi-runtime-strip">
+          <div class="aixi-runtime-chip" id="aixi-runtime-planner">No run</div>
+          <div class="aixi-runtime-chip" id="aixi-runtime-environment">Choose an environment</div>
+          <div class="aixi-runtime-chip" id="aixi-runtime-algorithm">Choose a model</div>
+        </div>
+      </div>
+
+      <div class="aixi-config-grid">
+        <label>
+          Planner
+          <select id="aixi-planner">
+            <option value="mc-aixi">MC-AIXI</option>
+            <option value="aiqi">AIQI</option>
+          </select>
+        </label>
+        <label>
+          Environment
+          <select id="aixi-environment">
+            <option value="coin-flip">Coin Flip</option>
+            <option value="biased-rock-paper-scissor">Biased Rock Paper Scissors</option>
+            <option value="kuhn-poker">Kuhn Poker</option>
+            <option value="tictactoe">Tic-Tac-Toe</option>
+            <option value="extended-tiger">Extended Tiger</option>
+          </select>
+        </label>
+        <label>
+          Model
+          <select id="aixi-algorithm">
+            <option value="fac-ctw">FAC-CTW</option>
+            <option value="ac-ctw">AC-CTW</option>
+            <option value="rosa">ROSA+</option>
+            <option value="rwkv">RWKV</option>
+            <option value="mamba">Mamba</option>
+          </select>
+        </label>
+        <label>
+          Step chunk
+          <input id="aixi-step-chunk" type="number" min="1" max="256" step="1" value="24" />
+        </label>
+      </div>
+
+      <div class="aixi-config-grid aixi-config-grid-tight">
+        <label>
+          Learn cycles
+          <input id="aixi-learn-cycles" type="number" min="0" step="1" />
+        </label>
+        <label>
+          Eval cycles
+          <input id="aixi-eval-cycles" type="number" min="0" step="1" />
+        </label>
+        <label>
+          CT depth
+          <input id="aixi-ct-depth" type="number" min="1" step="1" />
+        </label>
+        <label>
+          Random seed
+          <input id="aixi-random-seed" type="number" min="0" step="1" />
+        </label>
+        <label>
+          Explore epsilon
+          <input id="aixi-explore-epsilon" type="number" min="0" max="1" step="0.001" />
+        </label>
+        <label>
+          Explore gamma
+          <input id="aixi-explore-gamma" type="number" min="0" max="1" step="0.0001" />
+        </label>
+        <label>
+          Discount gamma
+          <input id="aixi-discount-gamma" type="number" min="0" max="1" step="0.0001" />
+        </label>
+        <label class="aixi-mc-only">
+          Agent horizon
+          <input id="aixi-agent-horizon" type="number" min="1" step="1" />
+        </label>
+        <label class="aixi-mc-only">
+          Simulations
+          <input id="aixi-num-simulations" type="number" min="1" step="1" />
+        </label>
+        <label class="aixi-mc-only">
+          Explore / exploit ratio
+          <input id="aixi-exploration-ratio" type="number" min="0.001" step="0.1" />
+        </label>
+        <label class="aixi-aiqi-only">
+          Baseline exploration
+          <input id="aixi-baseline-exploration" type="number" min="0.000001" max="1" step="0.01" />
+        </label>
+        <label class="aixi-aiqi-only">
+          Return horizon
+          <input id="aixi-return-horizon" type="number" min="1" step="1" />
+        </label>
+        <label class="aixi-aiqi-only">
+          Return bins
+          <input id="aixi-return-bins" type="number" min="1" step="1" />
+        </label>
+        <label class="aixi-aiqi-only">
+          Augmentation period
+          <input id="aixi-augmentation-period" type="number" min="1" step="1" />
+        </label>
+        <label class="aixi-aiqi-only">
+          History prune keep steps
+          <input id="aixi-history-prune" type="number" min="1" step="1" placeholder="optional" />
+        </label>
+        <label class="aixi-aiqi-only">
+          Observation key mode
+          <select id="aixi-observation-key-mode">
+            <option value="full">full</option>
+            <option value="first">first</option>
+            <option value="last">last</option>
+            <option value="stream-hash">stream-hash</option>
+          </select>
+        </label>
+        <label class="aixi-coin-only">
+          Coin flip P(heads)
+          <input id="aixi-coinflip-probability" type="number" min="0.001" max="0.999" step="0.01" />
+        </label>
+        <label class="aixi-rosa-only">
+          ROSA max_order
+          <input id="aixi-rosa-max-order" type="number" min="0" step="1" />
+        </label>
+        <label class="aixi-neural-only aixi-method-field">
+          Neural method spec
+          <input id="aixi-model-method" type="text" />
+        </label>
+      </div>
+
+      <div class="aixi-callouts">
+        <div class="aixi-callout" id="aixi-planner-note"></div>
+        <div class="aixi-callout" id="aixi-environment-note"></div>
+        <div class="aixi-callout" id="aixi-algorithm-note"></div>
+      </div>
+
       <div class="actions">
-        <button type="button" id="aixi-load">Load Snapshot</button>
+        <button type="button" id="aixi-start">Start / Reconfigure</button>
+        <button type="button" id="aixi-run">Run</button>
+        <button type="button" id="aixi-pause">Pause</button>
+        <button type="button" id="aixi-step">Step 1</button>
+        <button type="button" id="aixi-step-chunk-button">Step Chunk</button>
+        <button type="button" id="aixi-live">Jump to Live</button>
+        <button type="button" id="aixi-reset">Reset</button>
       </div>
-      <div class="aixi-visual">
-        <div class="aixi-board" id="aixi-board"></div>
-        <div class="aixi-log">
-          <div class="label">Last steps</div>
-          <div id="aixi-steps" class="aixi-steps"></div>
+
+      <div id="aixi-config-note" class="hint"></div>
+      <div id="aixi-error" class="aixi-error hidden"></div>
+
+      <div class="aixi-progress-card">
+        <div class="aixi-progress-head">
+          <div>
+            <div class="label" id="aixi-progress-label">Awaiting run</div>
+            <div class="hint" id="aixi-progress-caption">Start a session to stream the trajectory here.</div>
+          </div>
+          <div class="aixi-progress-stats">
+            <div class="aixi-metric"><span class="aixi-metric-label">Phase</span><span id="aixi-phase">Idle</span></div>
+            <div class="aixi-metric"><span class="aixi-metric-label">Speed</span><span id="aixi-speed">0 cyc/s</span></div>
+            <div class="aixi-metric"><span class="aixi-metric-label">Chunk</span><span id="aixi-chunk-latency">0 ms</span></div>
+          </div>
         </div>
-        <div class="aixi-eval">
-          <div class="label">Evaluation</div>
-          <div id="aixi-eval"></div>
+        <div class="aixi-progress-track">
+          <div class="aixi-progress-fill" id="aixi-progress-fill"></div>
+        </div>
+        <div class="aixi-progress-foot">
+          <span id="aixi-progress-numbers">0 / 0 cycles</span>
+          <span id="aixi-progress-reward">Reward 0</span>
         </div>
       </div>
-      <p class="hint">
-        Running arbitrary environments is supported by the CLI, but not hosted here due to
-        compute constraints. Use the Library page for more environments and configs.
-      </p>
+
+      <div class="aixi-results-grid">
+        <div class="aixi-card aixi-board-card">
+          <div class="label">Environment state</div>
+          <div id="aixi-board"></div>
+        </div>
+        <div class="aixi-card aixi-chart-card">
+          <div class="label">Cumulative reward</div>
+          <div id="aixi-chart"></div>
+        </div>
+        <div class="aixi-card aixi-summary-card">
+          <div class="label">Run summary</div>
+          <div id="aixi-summary"></div>
+        </div>
+      </div>
+
+      <div class="aixi-card aixi-playback-card">
+        <div class="aixi-playback-head">
+          <div>
+            <div class="label">Playback</div>
+            <div class="hint" id="aixi-playback-caption">Scrub across the full trace once steps arrive.</div>
+          </div>
+          <div class="aixi-playback-meta">
+            <span id="aixi-playback-label">Initial state</span>
+            <span id="aixi-playback-phase">idle</span>
+          </div>
+        </div>
+        <input id="aixi-playback-slider" type="range" min="0" max="0" step="1" value="0" />
+      </div>
+
+      <div class="aixi-detail-grid">
+        <div class="aixi-card">
+          <div class="label">Selected transition</div>
+          <div id="aixi-step-details"></div>
+        </div>
+        <div class="aixi-card">
+          <div class="label">Trace window</div>
+          <div id="aixi-trace-table" class="aixi-trace-table"></div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -123,6 +309,8 @@ const WORKSPACE_SHELL_HTML = `
             <option value="match">match</option>
             <option value="sparse-match">sparse-match</option>
             <option value="ppmd">ppmd</option>
+            <option value="rwkv7">rwkv7</option>
+            <option value="mamba">mamba</option>
             <option value="mixture">mixture</option>
           </select>
         </label>
@@ -130,18 +318,20 @@ const WORKSPACE_SHELL_HTML = `
           ncd backend
           <select id="ncdBackend">
             <option value="rate-ac">rate-ac (hosted)</option>
+            <option value="rwkv7">rwkv7 (hosted)</option>
+            <option value="mamba">mamba (hosted)</option>
           </select>
         </label>
         <label>
-          method/depth/coder
+          method / depth / cfg
           <input id="method" type="text" placeholder="e.g. 16 or 5" />
         </label>
       </div>
       <p class="hint">
         Inputs are taken from text, uploads, or URLs only. <code>max_order</code> sets the
         Markov order (0 = marginal, &gt;0 = sequential, -1 = infinite/auto); CTW backends
-        use <code>method</code> as depth; PPMD uses <code>method</code> as order;
-        mixture is configured with the builder below.
+        use <code>method</code> as depth; PPMD uses <code>method</code> as order; RWKV and
+        Mamba use <code>method</code> as a hosted cfg string; mixture is configured below.
       </p>
       <div id="mixture-panel" class="mixture-panel hidden">
         <div class="mixture-header">
@@ -273,13 +463,74 @@ const rateBackendSelect = document.getElementById("rateBackend");
 const ncdBackendSelect = document.getElementById("ncdBackend");
 const methodInput = document.getElementById("method");
 const cliPreviewEl = document.getElementById("cli-command-preview");
+const aixiUi = {
+  planner: document.getElementById("aixi-planner"),
+  environment: document.getElementById("aixi-environment"),
+  algorithm: document.getElementById("aixi-algorithm"),
+  stepChunk: document.getElementById("aixi-step-chunk"),
+  learnCycles: document.getElementById("aixi-learn-cycles"),
+  evalCycles: document.getElementById("aixi-eval-cycles"),
+  ctDepth: document.getElementById("aixi-ct-depth"),
+  randomSeed: document.getElementById("aixi-random-seed"),
+  exploreEpsilon: document.getElementById("aixi-explore-epsilon"),
+  exploreGamma: document.getElementById("aixi-explore-gamma"),
+  discountGamma: document.getElementById("aixi-discount-gamma"),
+  agentHorizon: document.getElementById("aixi-agent-horizon"),
+  numSimulations: document.getElementById("aixi-num-simulations"),
+  explorationRatio: document.getElementById("aixi-exploration-ratio"),
+  baselineExploration: document.getElementById("aixi-baseline-exploration"),
+  returnHorizon: document.getElementById("aixi-return-horizon"),
+  returnBins: document.getElementById("aixi-return-bins"),
+  augmentationPeriod: document.getElementById("aixi-augmentation-period"),
+  historyPruneKeepSteps: document.getElementById("aixi-history-prune"),
+  observationKeyMode: document.getElementById("aixi-observation-key-mode"),
+  coinFlipProbability: document.getElementById("aixi-coinflip-probability"),
+  rosaMaxOrder: document.getElementById("aixi-rosa-max-order"),
+  modelMethod: document.getElementById("aixi-model-method"),
+  startButton: document.getElementById("aixi-start"),
+  runButton: document.getElementById("aixi-run"),
+  pauseButton: document.getElementById("aixi-pause"),
+  stepButton: document.getElementById("aixi-step"),
+  stepChunkButton: document.getElementById("aixi-step-chunk-button"),
+  resetButton: document.getElementById("aixi-reset"),
+  liveButton: document.getElementById("aixi-live"),
+  error: document.getElementById("aixi-error"),
+  configNote: document.getElementById("aixi-config-note"),
+  plannerNote: document.getElementById("aixi-planner-note"),
+  environmentNote: document.getElementById("aixi-environment-note"),
+  algorithmNote: document.getElementById("aixi-algorithm-note"),
+  runtimePlanner: document.getElementById("aixi-runtime-planner"),
+  runtimeEnvironment: document.getElementById("aixi-runtime-environment"),
+  runtimeAlgorithm: document.getElementById("aixi-runtime-algorithm"),
+  progressLabel: document.getElementById("aixi-progress-label"),
+  progressCaption: document.getElementById("aixi-progress-caption"),
+  phase: document.getElementById("aixi-phase"),
+  speed: document.getElementById("aixi-speed"),
+  chunkLatency: document.getElementById("aixi-chunk-latency"),
+  progressFill: document.getElementById("aixi-progress-fill"),
+  progressNumbers: document.getElementById("aixi-progress-numbers"),
+  progressReward: document.getElementById("aixi-progress-reward"),
+  board: document.getElementById("aixi-board"),
+  chart: document.getElementById("aixi-chart"),
+  summary: document.getElementById("aixi-summary"),
+  playbackSlider: document.getElementById("aixi-playback-slider"),
+  playbackLabel: document.getElementById("aixi-playback-label"),
+  playbackCaption: document.getElementById("aixi-playback-caption"),
+  playbackPhase: document.getElementById("aixi-playback-phase"),
+  stepDetails: document.getElementById("aixi-step-details"),
+  traceTable: document.getElementById("aixi-trace-table"),
+};
 
 const MAX_BYTES = 10 * 1024 * 1024;
 
 const MIXTURE_KINDS = ["bayes", "fading-bayes", "switching", "mdl"];
-const HOSTED_RATE_BACKENDS = ["rosaplus", "ctw", "fac-ctw", "match", "sparse-match", "ppmd", "mixture"];
-const HOSTED_NCD_BACKENDS = ["rate-ac"];
+const HOSTED_RATE_BACKENDS = ["rosaplus", "ctw", "fac-ctw", "match", "sparse-match", "ppmd", "rwkv7", "mamba", "mixture"];
+const HOSTED_NCD_BACKENDS = ["rate-ac", "rwkv7", "mamba"];
 const MIXTURE_EXPERT_BACKENDS = HOSTED_RATE_BACKENDS.filter((backend) => backend !== "mixture");
+const DEFAULT_HOSTED_RWKV_METHOD =
+  "cfg:hidden=64,layers=1,intermediate=128,decay_rank=8,a_rank=8,v_rank=8,g_rank=16,seed=7,train=none,lr=0.0,stride=1";
+const DEFAULT_HOSTED_MAMBA_METHOD =
+  "cfg:hidden=64,layers=1,intermediate=128,state=8,conv=3,dt_rank=4,seed=7,train=none,lr=0.0,stride=1";
 
 function normalizeRateBackendName(value) {
   const raw = String(value || "").trim().toLowerCase();
@@ -287,6 +538,8 @@ function normalizeRateBackendName(value) {
   if (raw === "rosa") return "rosaplus";
   if (raw === "facctw") return "fac-ctw";
   if (raw === "sparse_match" || raw === "sparsematch") return "sparse-match";
+  if (raw === "rwkv" || raw === "rwkv-7") return "rwkv7";
+  if (raw === "mamba1") return "mamba";
   if (raw === "mix") return "mixture";
   return raw;
 }
@@ -295,6 +548,8 @@ function normalizeNcdBackendName(value) {
   const raw = String(value || "").trim().toLowerCase();
   if (!raw) return "";
   if (raw === "rate" || raw === "ac") return "rate-ac";
+  if (raw === "rwkv" || raw === "rwkv-7") return "rwkv7";
+  if (raw === "mamba1") return "mamba";
   return raw;
 }
 
@@ -344,11 +599,36 @@ function escapeHtmlAttr(value) {
     .replace(/>/g, "&gt;");
 }
 
+function escapeHtmlText(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function normalizeWorkspaceValue(value) {
+  if (value instanceof Map) {
+    return Object.fromEntries(
+      Array.from(value.entries(), ([key, entry]) => [key, normalizeWorkspaceValue(entry)])
+    );
+  }
+  if (Array.isArray(value)) {
+    return value.map((entry) => normalizeWorkspaceValue(entry));
+  }
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, entry]) => [key, normalizeWorkspaceValue(entry)])
+    );
+  }
+  return value;
+}
+
 function defaultMixtureExpert(index) {
   const useRosa = index % 2 === 0;
   return {
     name: "",
     backend: useRosa ? "rosaplus" : "ctw",
+    method: "",
     logPrior: 0,
     maxOrder: 8,
     depth: 20,
@@ -407,6 +687,14 @@ function ensureMixtureStateShape() {
     return {
       name: String(expert.name ?? defaults.name),
       backend,
+      method: String(
+        expert.method
+          ?? (backend === "rwkv7"
+            ? DEFAULT_HOSTED_RWKV_METHOD
+            : backend === "mamba"
+              ? DEFAULT_HOSTED_MAMBA_METHOD
+              : defaults.method)
+      ),
       logPrior: expert.logPrior ?? defaults.logPrior,
       maxOrder: expert.maxOrder ?? defaults.maxOrder,
       depth: expert.depth ?? (backend === "ppmd" ? 10 : defaults.depth),
@@ -446,6 +734,10 @@ function expertUsesMatchParams(backend) {
   return backend === "match" || backend === "sparse-match";
 }
 
+function expertUsesMethodSpec(backend) {
+  return backend === "rwkv7" || backend === "mamba";
+}
+
 function renderMixtureExpertCard(expert, index, canRemove) {
   const backend = normalizeRateBackendName(expert.backend) || "rosaplus";
 
@@ -482,6 +774,17 @@ function renderMixtureExpertCard(expert, index, canRemove) {
         <div class="mixture-field">
           <label for="mx-memory-${index}">memory_mb</label>
           <input id="mx-memory-${index}" class="mx-memory" type="number" min="1" step="1" value="${escapeHtmlAttr(expert.memoryMb)}" />
+        </div>` : ""}
+        ${expertUsesMethodSpec(backend) ? `
+        <div class="mixture-field mixture-field-wide">
+          <label for="mx-method-${index}">method spec</label>
+          <input
+            id="mx-method-${index}"
+            class="mx-method"
+            type="text"
+            placeholder="${backend === "rwkv7" ? "cfg:hidden=64,..." : "cfg:hidden=64,state=8,..."}"
+            value="${escapeHtmlAttr(expert.method || (backend === "rwkv7" ? DEFAULT_HOSTED_RWKV_METHOD : DEFAULT_HOSTED_MAMBA_METHOD))}"
+          />
         </div>` : ""}
       </div>
         ${expertUsesMatchParams(backend) ? `
@@ -572,6 +875,12 @@ function mixtureSpecForWasm() {
       }
       if (backend === "ppmd") {
         payload.memory_mb = parseIntegerAtLeast(expert?.memoryMb ?? 64, `${expertLabel} memory_mb`, 1);
+      }
+      if (expertUsesMethodSpec(backend)) {
+        payload.method = String(
+          expert?.method
+          || (backend === "rwkv7" ? DEFAULT_HOSTED_RWKV_METHOD : DEFAULT_HOSTED_MAMBA_METHOD)
+        ).trim();
       }
       if (expertUsesMatchParams(backend)) {
         payload.hash_bits = parseIntegerAtLeast(expert?.hashBits ?? 20, `${expertLabel} hash_bits`, 1);
@@ -711,6 +1020,10 @@ function renderMixtureEditor() {
         expert.maxOrder = expert.maxOrder || 8;
       } else if (expert.backend === "ctw" || expert.backend === "fac-ctw") {
         expert.depth = expert.depth || 20;
+      } else if (expert.backend === "rwkv7") {
+        expert.method = expert.method || DEFAULT_HOSTED_RWKV_METHOD;
+      } else if (expert.backend === "mamba") {
+        expert.method = expert.method || DEFAULT_HOSTED_MAMBA_METHOD;
       }
 
       renderMixtureEditor();
@@ -730,6 +1043,10 @@ function renderMixtureEditor() {
     });
     card.querySelector(".mx-memory")?.addEventListener("input", (event) => {
       expert.memoryMb = event.target.value;
+      updateMixtureJsonPreview();
+    });
+    card.querySelector(".mx-method")?.addEventListener("input", (event) => {
+      expert.method = event.target.value;
       updateMixtureJsonPreview();
     });
     card.querySelector(".mx-hash")?.addEventListener("input", (event) => {
@@ -896,7 +1213,7 @@ async function runWasmCli(args, stdin, inputs, options) {
       if (parsedRateBackend === "mixture" && !req.mixture_spec && options?.mixtureSpec) {
         req.mixture_spec = options.mixtureSpec;
       }
-      out.push(window.__infotheoryWorkspace(req));
+      out.push(normalizeWorkspaceValue(window.__infotheoryWorkspace(req)));
     }
     const failures = out.filter((entry) => !entry || entry.ok === false).length;
     return {
@@ -956,7 +1273,7 @@ async function runWasmCli(args, stdin, inputs, options) {
     request.ncd_backend = "rate-ac";
   }
 
-  const result = window.__infotheoryWorkspace(request);
+  const result = normalizeWorkspaceValue(window.__infotheoryWorkspace(request));
   if (!result || result.ok === false) {
     return { stdout: "", stderr: result?.error || "operation failed", code: 1 };
   }
@@ -1035,6 +1352,27 @@ const cliExamples = [
       file2: { kind: "text", data: "01010101010101010101" },
     },
   },
+  {
+    name: "Entropy rate with RWKV7",
+    primitive: "entropy_rate",
+    maxOrder: "-1",
+    rateBackend: "rwkv7",
+    method: DEFAULT_HOSTED_RWKV_METHOD,
+    inputs: {
+      file1: { kind: "text", data: "ABABABAABABABAABABABAABABABA" },
+    },
+  },
+  {
+    name: "NCD with Mamba",
+    primitive: "ncd",
+    rateBackend: "mamba",
+    ncdBackend: "mamba",
+    method: DEFAULT_HOSTED_MAMBA_METHOD,
+    inputs: {
+      file1: { kind: "text", data: "theory theory theory compression" },
+      file2: { kind: "text", data: "theory theory theory planning" },
+    },
+  },
 ];
 
 const batchExamples = [
@@ -1052,68 +1390,1087 @@ const batchExamples = [
   },
 ];
 
-const aixiExamples = [
-  {
-    name: "Biased Rock Paper Scissors",
-    path: "aixi_confs/ui_biased_rps.json",
+const AIXI_PLANNER_INFO = {
+  "mc-aixi": {
+    label: "MC-AIXI",
+    description: "Monte Carlo planning with a learned environment model and explicit rollout budget.",
   },
-  {
-    name: "Coin Flip (biased)",
-    path: "aixi_confs/ui_coin_flip.json",
-  },
-  {
-    name: "Kuhn Poker",
-    path: "aixi_confs/ui_kuhn_poker.json",
-  },
-];
-
-const aixiSnapshots = {
-  "aixi_confs/ui_biased_rps.json": {
-    name: "Biased Rock Paper Scissors",
-    game: "rps",
-    description: "Opponent is biased toward Rock (60%), then Paper (25%), Scissors (15%).",
-    steps: [
-      { t: 41, observation: "opp=rock", action: "paper", reward: 1 },
-      { t: 42, observation: "opp=rock", action: "paper", reward: 1 },
-      { t: 43, observation: "opp=paper", action: "scissors", reward: 1 },
-      { t: 44, observation: "opp=rock", action: "paper", reward: 1 },
-      { t: 45, observation: "opp=scissors", action: "rock", reward: 1 },
-      { t: 46, observation: "opp=paper", action: "rock", reward: -1 },
-      { t: 47, observation: "opp=rock", action: "paper", reward: 1 },
-      { t: 48, observation: "opp=rock", action: "paper", reward: 1 },
-    ],
-  },
-  "aixi_confs/ui_coin_flip.json": {
-    name: "Coin Flip (biased)",
-    game: "coinflip",
-    description: "Coin lands Heads with p=0.7. Agent predicts H/T for reward.",
-    steps: [
-      { t: 17, observation: "flip=H", action: "H", reward: 1 },
-      { t: 18, observation: "flip=H", action: "H", reward: 1 },
-      { t: 19, observation: "flip=T", action: "H", reward: -1 },
-      { t: 20, observation: "flip=H", action: "H", reward: 1 },
-      { t: 21, observation: "flip=H", action: "H", reward: 1 },
-      { t: 22, observation: "flip=H", action: "H", reward: 1 },
-      { t: 23, observation: "flip=T", action: "H", reward: -1 },
-      { t: 24, observation: "flip=H", action: "H", reward: 1 },
-    ],
-  },
-  "aixi_confs/ui_kuhn_poker.json": {
-    name: "Kuhn Poker",
-    game: "kuhn",
-    description: "Single-card poker. Agent chooses bet/check, then call/fold.",
-    steps: [
-      { t: 9, observation: "card=K, opp=bet", action: "call", reward: 1 },
-      { t: 10, observation: "card=Q, opp=check", action: "bet", reward: 1 },
-      { t: 11, observation: "card=J, opp=bet", action: "fold", reward: -1 },
-      { t: 12, observation: "card=K, opp=check", action: "bet", reward: 1 },
-      { t: 13, observation: "card=Q, opp=bet", action: "call", reward: -1 },
-      { t: 14, observation: "card=K, opp=check", action: "bet", reward: 1 },
-      { t: 15, observation: "card=J, opp=check", action: "check", reward: -1 },
-      { t: 16, observation: "card=Q, opp=check", action: "bet", reward: 1 },
-    ],
+  aiqi: {
+    label: "AIQI",
+    description: "Discounted return-distribution planning with the same benchmark environments.",
   },
 };
+
+const AIXI_ENVIRONMENT_INFO = {
+  "coin-flip": {
+    label: "Coin Flip",
+    description: "Predict the next outcome of a biased coin and watch the agent learn the latent bias.",
+  },
+  "biased-rock-paper-scissor": {
+    label: "Biased Rock Paper Scissors",
+    description: "Exploit a structured opponent in a small adversarial environment.",
+  },
+  "kuhn-poker": {
+    label: "Kuhn Poker",
+    description: "Single-card poker with hidden information and opponent-dependent decisions.",
+  },
+  tictactoe: {
+    label: "Tic-Tac-Toe",
+    description: "A compact board game where the evolving state can be inspected cell by cell.",
+  },
+  "extended-tiger": {
+    label: "Extended Tiger",
+    description: "A partial-observation control problem with listen/open/stand tradeoffs.",
+  },
+};
+
+const AIXI_ALGORITHM_INFO = {
+  "fac-ctw": {
+    label: "FAC-CTW",
+    description: "Factored context-tree weighting, typically the strongest symbolic default for these percept streams.",
+  },
+  "ac-ctw": {
+    label: "AC-CTW",
+    description: "Action-conditional CTW baseline with a compact context representation.",
+  },
+  rosa: {
+    label: "ROSA+",
+    description: "General-purpose rate estimator with a tunable Markov order budget.",
+  },
+  rwkv: {
+    label: "RWKV",
+    description: "Hosted online RWKV sequence model via a cfg method string; useful for neural comparisons.",
+  },
+  mamba: {
+    label: "Mamba",
+    description: "Hosted online selective state-space model via a cfg method string.",
+  },
+};
+
+const AIXI_DEFAULTS = {
+  ctDepth: { "mc-aixi": 20, aiqi: 18 },
+  learnCycles: {
+    "mc-aixi": {
+      "coin-flip": 800,
+      "biased-rock-paper-scissor": 1200,
+      "kuhn-poker": 1500,
+      tictactoe: 350,
+      "extended-tiger": 600,
+    },
+    aiqi: {
+      "coin-flip": 900,
+      "biased-rock-paper-scissor": 1200,
+      "kuhn-poker": 1400,
+      tictactoe: 400,
+      "extended-tiger": 700,
+    },
+  },
+  evalCycles: {
+    "coin-flip": 160,
+    "biased-rock-paper-scissor": 160,
+    "kuhn-poker": 180,
+    tictactoe: 80,
+    "extended-tiger": 160,
+  },
+  agentHorizon: {
+    "coin-flip": 2,
+    "biased-rock-paper-scissor": 4,
+    "kuhn-poker": 2,
+    tictactoe: 2,
+    "extended-tiger": 4,
+  },
+  numSimulations: {
+    "coin-flip": 96,
+    "biased-rock-paper-scissor": 120,
+    "kuhn-poker": 180,
+    tictactoe: 80,
+    "extended-tiger": 120,
+  },
+  explorationRatio: {
+    "coin-flip": 1.0,
+    "biased-rock-paper-scissor": 0.6,
+    "kuhn-poker": 1.4,
+    tictactoe: 1.1,
+    "extended-tiger": 1.2,
+  },
+  discountGamma: { "mc-aixi": 1.0, aiqi: 0.99 },
+  exploreEpsilon: { "mc-aixi": 0.995, aiqi: 0.95 },
+  exploreGamma: { "mc-aixi": 0.999, aiqi: 0.999 },
+  baselineExploration: 0.01,
+  returnHorizon: {
+    "coin-flip": 2,
+    "biased-rock-paper-scissor": 3,
+    "kuhn-poker": 2,
+    tictactoe: 2,
+    "extended-tiger": 3,
+  },
+  returnBins: {
+    "coin-flip": 8,
+    "biased-rock-paper-scissor": 12,
+    "kuhn-poker": 16,
+    tictactoe: 16,
+    "extended-tiger": 32,
+  },
+  augmentationPeriod: {
+    "coin-flip": 2,
+    "biased-rock-paper-scissor": 3,
+    "kuhn-poker": 2,
+    tictactoe: 2,
+    "extended-tiger": 3,
+  },
+  observationKeyMode: "full",
+  coinFlipProbability: 0.9,
+  rosaMaxOrder: 20,
+  stepChunk: 24,
+  randomSeed: 7,
+};
+
+function createEmptyAixiState() {
+  return {
+    sessionId: null,
+    requestSignature: "",
+    response: null,
+    initialStats: null,
+    trace: [],
+    playbackIndex: 0,
+    followLive: true,
+    autoRun: false,
+    busy: false,
+    timerId: 0,
+    totalStepCycles: 0,
+    totalComputeMs: 0,
+    lastChunkLatencyMs: 0,
+    recentChunks: [],
+  };
+}
+
+let aixiState = createEmptyAixiState();
+
+function clampValue(value, min, max) {
+  return Math.min(Math.max(value, min), max);
+}
+
+function formatSignedNumber(value) {
+  const numeric = Number(value || 0);
+  return numeric > 0 ? `+${formatResultValue(numeric)}` : formatResultValue(numeric);
+}
+
+function formatAixiPercent(value) {
+  const numeric = Number(value || 0);
+  return `${(numeric * 100).toFixed(numeric >= 0.995 ? 0 : 1)}%`;
+}
+
+function compactText(value, maxLen = 80) {
+  const text = String(value || "");
+  if (text.length <= maxLen) return text;
+  const half = Math.max(8, Math.floor((maxLen - 3) / 2));
+  return `${text.slice(0, half)}...${text.slice(-half)}`;
+}
+
+function titleCaseToken(value) {
+  return String(value || "")
+    .split(/[\s_-]+/)
+    .filter(Boolean)
+    .map((token) => token.charAt(0).toUpperCase() + token.slice(1))
+    .join(" ");
+}
+
+function rewardToneClass(reward) {
+  const numeric = Number(reward || 0);
+  if (numeric > 0) return "reward-pos";
+  if (numeric < 0) return "reward-neg";
+  return "reward-flat";
+}
+
+function parseOptionalIntegerInput(element, label, min) {
+  const raw = String(element?.value ?? "").trim();
+  if (!raw) return undefined;
+  return parseIntegerAtLeast(raw, label, min);
+}
+
+function parseOptionalFloatInput(element, label, options = {}) {
+  const raw = String(element?.value ?? "").trim();
+  if (!raw) return undefined;
+  const value = parseFiniteNumber(raw, label);
+  if (options.integer && !Number.isInteger(value)) {
+    throw new Error(`${label} must be an integer.`);
+  }
+  if (options.min !== undefined && value < options.min) {
+    throw new Error(`${label} must be >= ${options.min}.`);
+  }
+  if (options.max !== undefined && value > options.max) {
+    throw new Error(`${label} must be <= ${options.max}.`);
+  }
+  if (options.exclusiveMin !== undefined && value <= options.exclusiveMin) {
+    throw new Error(`${label} must be > ${options.exclusiveMin}.`);
+  }
+  if (options.exclusiveMax !== undefined && value >= options.exclusiveMax) {
+    throw new Error(`${label} must be < ${options.exclusiveMax}.`);
+  }
+  return value;
+}
+
+function resolveAixiDefaults(planner, environment) {
+  return {
+    planner,
+    environment,
+    ctDepth: AIXI_DEFAULTS.ctDepth[planner],
+    learnCycles: AIXI_DEFAULTS.learnCycles[planner][environment],
+    evalCycles: AIXI_DEFAULTS.evalCycles[environment],
+    discountGamma: AIXI_DEFAULTS.discountGamma[planner],
+    exploreEpsilon: AIXI_DEFAULTS.exploreEpsilon[planner],
+    exploreGamma: AIXI_DEFAULTS.exploreGamma[planner],
+    agentHorizon: AIXI_DEFAULTS.agentHorizon[environment],
+    numSimulations: AIXI_DEFAULTS.numSimulations[environment],
+    explorationRatio: AIXI_DEFAULTS.explorationRatio[environment],
+    baselineExploration: AIXI_DEFAULTS.baselineExploration,
+    returnHorizon: AIXI_DEFAULTS.returnHorizon[environment],
+    returnBins: AIXI_DEFAULTS.returnBins[environment],
+    augmentationPeriod: AIXI_DEFAULTS.augmentationPeriod[environment],
+    observationKeyMode: AIXI_DEFAULTS.observationKeyMode,
+    coinFlipProbability: AIXI_DEFAULTS.coinFlipProbability,
+    rosaMaxOrder: AIXI_DEFAULTS.rosaMaxOrder,
+    stepChunk: AIXI_DEFAULTS.stepChunk,
+    randomSeed: AIXI_DEFAULTS.randomSeed,
+  };
+}
+
+function setAixiError(message) {
+  if (!aixiUi.error) return;
+  const text = String(message || "").trim();
+  aixiUi.error.textContent = text;
+  aixiUi.error.classList.toggle("hidden", !text);
+}
+
+function clearAixiTimer() {
+  if (aixiState.timerId) {
+    window.clearTimeout(aixiState.timerId);
+    aixiState.timerId = 0;
+  }
+}
+
+function stopAixiAutorun() {
+  aixiState.autoRun = false;
+  clearAixiTimer();
+}
+
+function parseKeyValueLabel(label) {
+  const out = {};
+  String(label || "")
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .forEach((part) => {
+      const eqIndex = part.indexOf("=");
+      if (eqIndex >= 0) {
+        out[part.slice(0, eqIndex).trim()] = part.slice(eqIndex + 1).trim();
+      } else {
+        out.value = part;
+      }
+    });
+  return out;
+}
+
+function extractTicTacToeRows(label) {
+  const match = /board=([XO./]+)/.exec(String(label || ""));
+  const rows = (match?.[1] || ".../.../...").split("/");
+  return rows.length === 3 ? rows : ["...", "...", "..."];
+}
+
+function getAixiSelectionIds() {
+  return {
+    planner: aixiUi.planner?.value || "mc-aixi",
+    environment: aixiUi.environment?.value || "coin-flip",
+    algorithm: aixiUi.algorithm?.value || "fac-ctw",
+  };
+}
+
+function syncAixiMethodField(force = false) {
+  if (!aixiUi.modelMethod || !aixiUi.algorithm) return;
+  const algorithm = aixiUi.algorithm.value;
+  const previous = aixiUi.modelMethod.dataset.algorithm || "";
+  if (algorithm === "rwkv") {
+    if (force || previous !== "rwkv" || !aixiUi.modelMethod.value.trim()) {
+      aixiUi.modelMethod.value = DEFAULT_HOSTED_RWKV_METHOD;
+    }
+  } else if (algorithm === "mamba") {
+    if (force || previous !== "mamba" || !aixiUi.modelMethod.value.trim()) {
+      aixiUi.modelMethod.value = DEFAULT_HOSTED_MAMBA_METHOD;
+    }
+  }
+  aixiUi.modelMethod.dataset.algorithm = algorithm;
+}
+
+function applyAixiDefaults() {
+  if (!aixiUi.planner || !aixiUi.environment) return;
+  const { planner, environment } = getAixiSelectionIds();
+  const defaults = resolveAixiDefaults(planner, environment);
+  aixiUi.learnCycles.value = defaults.learnCycles;
+  aixiUi.evalCycles.value = defaults.evalCycles;
+  aixiUi.ctDepth.value = defaults.ctDepth;
+  aixiUi.randomSeed.value = defaults.randomSeed;
+  aixiUi.exploreEpsilon.value = defaults.exploreEpsilon;
+  aixiUi.exploreGamma.value = defaults.exploreGamma;
+  aixiUi.discountGamma.value = defaults.discountGamma;
+  aixiUi.agentHorizon.value = defaults.agentHorizon;
+  aixiUi.numSimulations.value = defaults.numSimulations;
+  aixiUi.explorationRatio.value = defaults.explorationRatio;
+  aixiUi.baselineExploration.value = defaults.baselineExploration;
+  aixiUi.returnHorizon.value = defaults.returnHorizon;
+  aixiUi.returnBins.value = defaults.returnBins;
+  aixiUi.augmentationPeriod.value = defaults.augmentationPeriod;
+  aixiUi.historyPruneKeepSteps.value = "";
+  aixiUi.observationKeyMode.value = defaults.observationKeyMode;
+  aixiUi.coinFlipProbability.value = defaults.coinFlipProbability;
+  aixiUi.rosaMaxOrder.value = defaults.rosaMaxOrder;
+  aixiUi.stepChunk.value = defaults.stepChunk;
+  syncAixiMethodField(true);
+}
+
+function updateAixiConfigVisibility() {
+  const { planner, environment, algorithm } = getAixiSelectionIds();
+  document.querySelectorAll(".aixi-mc-only").forEach((node) => {
+    node.classList.toggle("hidden", planner !== "mc-aixi");
+  });
+  document.querySelectorAll(".aixi-aiqi-only").forEach((node) => {
+    node.classList.toggle("hidden", planner !== "aiqi");
+  });
+  document.querySelectorAll(".aixi-coin-only").forEach((node) => {
+    node.classList.toggle("hidden", environment !== "coin-flip");
+  });
+  document.querySelectorAll(".aixi-rosa-only").forEach((node) => {
+    node.classList.toggle("hidden", algorithm !== "rosa");
+  });
+  document.querySelectorAll(".aixi-neural-only").forEach((node) => {
+    node.classList.toggle("hidden", algorithm !== "rwkv" && algorithm !== "mamba");
+  });
+
+  const plannerInfo = AIXI_PLANNER_INFO[planner];
+  const environmentInfo = AIXI_ENVIRONMENT_INFO[environment];
+  const algorithmInfo = AIXI_ALGORITHM_INFO[algorithm];
+
+  if (aixiUi.plannerNote) {
+    aixiUi.plannerNote.innerHTML = `<strong>${escapeHtmlText(plannerInfo.label)}</strong><span>${escapeHtmlText(plannerInfo.description)}</span>`;
+  }
+  if (aixiUi.environmentNote) {
+    aixiUi.environmentNote.innerHTML = `<strong>${escapeHtmlText(environmentInfo.label)}</strong><span>${escapeHtmlText(environmentInfo.description)}</span>`;
+  }
+  if (aixiUi.algorithmNote) {
+    aixiUi.algorithmNote.innerHTML = `<strong>${escapeHtmlText(algorithmInfo.label)}</strong><span>${escapeHtmlText(algorithmInfo.description)}</span>`;
+  }
+
+  syncAixiMethodField(false);
+}
+
+function collectAixiStartRequest() {
+  const { planner, environment, algorithm } = getAixiSelectionIds();
+  const request = {
+    op: "aixi_demo_start",
+    planner,
+    environment,
+    algorithm,
+    learn_cycles: parseOptionalIntegerInput(aixiUi.learnCycles, "Learn cycles", 0),
+    eval_cycles: parseOptionalIntegerInput(aixiUi.evalCycles, "Eval cycles", 0),
+    ct_depth: parseOptionalIntegerInput(aixiUi.ctDepth, "CT depth", 1),
+    random_seed: parseOptionalIntegerInput(aixiUi.randomSeed, "Random seed", 0),
+    explore_epsilon: parseOptionalFloatInput(aixiUi.exploreEpsilon, "Explore epsilon", { min: 0, max: 1 }),
+    explore_gamma: parseOptionalFloatInput(aixiUi.exploreGamma, "Explore gamma", { min: 0, max: 1 }),
+    discount_gamma: parseOptionalFloatInput(
+      aixiUi.discountGamma,
+      "Discount gamma",
+      planner === "aiqi" ? { exclusiveMin: 0, exclusiveMax: 1 } : { min: 0, max: 1 },
+    ),
+  };
+
+  if (planner === "mc-aixi") {
+    request.agent_horizon = parseOptionalIntegerInput(aixiUi.agentHorizon, "Agent horizon", 1);
+    request.num_simulations = parseOptionalIntegerInput(aixiUi.numSimulations, "Simulations", 1);
+    request.exploration_exploitation_ratio = parseOptionalFloatInput(
+      aixiUi.explorationRatio,
+      "Explore / exploit ratio",
+      { exclusiveMin: 0 },
+    );
+  }
+
+  if (planner === "aiqi") {
+    request.baseline_exploration = parseOptionalFloatInput(
+      aixiUi.baselineExploration,
+      "Baseline exploration",
+      { exclusiveMin: 0, max: 1 },
+    );
+    request.return_horizon = parseOptionalIntegerInput(aixiUi.returnHorizon, "Return horizon", 1);
+    request.return_bins = parseOptionalIntegerInput(aixiUi.returnBins, "Return bins", 1);
+    request.augmentation_period = parseOptionalIntegerInput(aixiUi.augmentationPeriod, "Augmentation period", 1);
+    request.history_prune_keep_steps = parseOptionalIntegerInput(
+      aixiUi.historyPruneKeepSteps,
+      "History prune keep steps",
+      1,
+    );
+    request.observation_key_mode = String(aixiUi.observationKeyMode?.value || "full");
+  }
+
+  if (environment === "coin-flip") {
+    request.coin_flip_probability = parseOptionalFloatInput(
+      aixiUi.coinFlipProbability,
+      "Coin flip probability",
+      { exclusiveMin: 0, exclusiveMax: 1 },
+    );
+  }
+
+  if (algorithm === "rosa") {
+    request.rosa_max_order = parseOptionalIntegerInput(aixiUi.rosaMaxOrder, "ROSA max_order", 0);
+  }
+  if (algorithm === "rwkv" || algorithm === "mamba") {
+    request.model_method = String(aixiUi.modelMethod?.value || "").trim()
+      || (algorithm === "rwkv" ? DEFAULT_HOSTED_RWKV_METHOD : DEFAULT_HOSTED_MAMBA_METHOD);
+  }
+
+  return Object.fromEntries(
+    Object.entries(request).filter(([, value]) => value !== undefined && value !== null && value !== "")
+  );
+}
+
+function currentAixiRequestSignature() {
+  try {
+    return JSON.stringify(collectAixiStartRequest());
+  } catch {
+    return "";
+  }
+}
+
+function runAixiRequest(request) {
+  if (typeof window.__infotheoryWorkspace !== "function") {
+    throw new Error("WASM workspace not loaded");
+  }
+  const result = normalizeWorkspaceValue(window.__infotheoryWorkspace(request));
+  if (!result || result.ok === false) {
+    throw new Error(result?.error || "AIXI demo request failed");
+  }
+  return result;
+}
+
+function destroyAixiSessionSilently() {
+  stopAixiAutorun();
+  const sessionId = aixiState.sessionId;
+  if (!sessionId) return;
+  try {
+    runAixiRequest({ op: "aixi_demo_destroy", session_id: sessionId });
+  } catch {
+    // Best effort only.
+  }
+}
+
+function recordAixiResponse(response, durationMs) {
+  if (response.op === "aixi_demo_start") {
+    aixiState.trace = [];
+    aixiState.initialStats = response.stats ? JSON.parse(JSON.stringify(response.stats)) : null;
+    aixiState.totalStepCycles = 0;
+    aixiState.totalComputeMs = 0;
+    aixiState.lastChunkLatencyMs = 0;
+    aixiState.recentChunks = [];
+    aixiState.followLive = true;
+  }
+
+  const newSteps = Array.isArray(response.new_steps) ? response.new_steps : [];
+  if (newSteps.length) {
+    aixiState.trace.push(...newSteps);
+    if (durationMs > 0) {
+      aixiState.totalStepCycles += newSteps.length;
+      aixiState.totalComputeMs += durationMs;
+      aixiState.lastChunkLatencyMs = durationMs;
+      aixiState.recentChunks.push({ cycles: newSteps.length, durationMs });
+      if (aixiState.recentChunks.length > 10) {
+        aixiState.recentChunks.shift();
+      }
+    }
+  }
+
+  aixiState.sessionId = response.session_id ?? aixiState.sessionId;
+  aixiState.response = response;
+  if (aixiState.followLive || response.op === "aixi_demo_start") {
+    aixiState.playbackIndex = aixiState.trace.length;
+  } else {
+    aixiState.playbackIndex = clampValue(aixiState.playbackIndex, 0, aixiState.trace.length);
+  }
+  if (response.done) {
+    stopAixiAutorun();
+  }
+}
+
+function startAixiSession() {
+  const request = collectAixiStartRequest();
+  const signature = JSON.stringify(request);
+  destroyAixiSessionSilently();
+  aixiState = createEmptyAixiState();
+  aixiState.requestSignature = signature;
+  const response = runAixiRequest(request);
+  recordAixiResponse(response, 0);
+  aixiState.requestSignature = signature;
+  return response;
+}
+
+function aixiSessionNeedsRestart() {
+  if (!aixiState.sessionId || !aixiState.response) return true;
+  if (aixiState.response.done) return true;
+  const signature = currentAixiRequestSignature();
+  return Boolean(signature) && signature !== aixiState.requestSignature;
+}
+
+function parseAixiStepChunk() {
+  const value = parseOptionalIntegerInput(aixiUi.stepChunk, "Step chunk", 1) ?? AIXI_DEFAULTS.stepChunk;
+  return clampValue(value, 1, 256);
+}
+
+function performAixiStep(maxCycles) {
+  if (!aixiState.sessionId) {
+    throw new Error("Start a session before stepping.");
+  }
+  const startedAt = performance.now();
+  aixiState.busy = true;
+  try {
+    const response = runAixiRequest({
+      op: "aixi_demo_step",
+      session_id: aixiState.sessionId,
+      max_cycles: clampValue(maxCycles, 1, 256),
+    });
+    recordAixiResponse(response, performance.now() - startedAt);
+    return response;
+  } finally {
+    aixiState.busy = false;
+  }
+}
+
+function recentAixiCyclesPerSecond() {
+  if (!aixiState.recentChunks.length) return 0;
+  const totals = aixiState.recentChunks.reduce((acc, chunk) => {
+    acc.cycles += chunk.cycles;
+    acc.durationMs += chunk.durationMs;
+    return acc;
+  }, { cycles: 0, durationMs: 0 });
+  return totals.durationMs > 0 ? (totals.cycles * 1000) / totals.durationMs : 0;
+}
+
+function selectedAixiPlayback() {
+  const traceLen = aixiState.trace.length;
+  const index = clampValue(Number(aixiState.playbackIndex) || 0, 0, traceLen);
+  const initialObservation = aixiState.initialStats?.current_observation_label
+    || aixiState.response?.stats?.current_observation_label
+    || "none";
+  const initialReward = aixiState.initialStats?.current_reward ?? 0;
+  if (!traceLen || index === 0) {
+    return {
+      index,
+      traceLen,
+      step: null,
+      phaseLabel: "Initial",
+      observationBeforeLabel: initialObservation,
+      observationAfterLabel: initialObservation,
+      rewardBefore: initialReward,
+      rewardAfter: initialReward,
+      cumulativeReward: 0,
+      actionLabel: null,
+    };
+  }
+  const step = aixiState.trace[index - 1];
+  return {
+    index,
+    traceLen,
+    step,
+    phaseLabel: titleCaseToken(step.phase),
+    observationBeforeLabel: step.observation_before_label,
+    observationAfterLabel: step.observation_after_label,
+    rewardBefore: step.reward_before,
+    rewardAfter: step.reward_after,
+    cumulativeReward: step.cumulative_reward,
+    actionLabel: step.action_label,
+  };
+}
+
+function buildAixiChartSvg() {
+  if (!aixiState.trace.length) {
+    return `<div class="aixi-empty-state">Cumulative reward will appear here as the run advances.</div>`;
+  }
+
+  const width = 560;
+  const height = 220;
+  const pad = 22;
+  const values = aixiState.trace.map((step) => Number(step.cumulative_reward || 0));
+  let minValue = Math.min(0, ...values);
+  let maxValue = Math.max(0, ...values);
+  if (minValue === maxValue) {
+    minValue -= 1;
+    maxValue += 1;
+  }
+  const xScale = (index) => {
+    if (aixiState.trace.length <= 1) return pad + (width - pad * 2) / 2;
+    return pad + (index / (aixiState.trace.length - 1)) * (width - pad * 2);
+  };
+  const yScale = (value) => {
+    const ratio = (value - minValue) / (maxValue - minValue);
+    return height - pad - ratio * (height - pad * 2);
+  };
+  const points = aixiState.trace
+    .map((step, index) => `${xScale(index).toFixed(2)},${yScale(Number(step.cumulative_reward || 0)).toFixed(2)}`)
+    .join(" ");
+  const fillPath = `M ${pad} ${height - pad} ${points ? `L ${points}` : ""} L ${width - pad} ${height - pad} Z`;
+  const zeroY = yScale(0);
+  const selection = selectedAixiPlayback();
+  const selectedPoint = selection.step
+    ? {
+      x: xScale(selection.index - 1),
+      y: yScale(Number(selection.step.cumulative_reward || 0)),
+    }
+    : null;
+  const learnCycles = Number(aixiState.response?.progress?.learn_cycles || 0);
+  const learnBoundary = learnCycles > 0 && learnCycles <= aixiState.trace.length
+    ? xScale(Math.max(0, learnCycles - 1))
+    : null;
+
+  return `
+    <svg class="aixi-chart-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Cumulative reward chart">
+      <rect x="${pad}" y="${pad}" width="${width - pad * 2}" height="${height - pad * 2}" rx="10" ry="10" class="aixi-chart-bg" />
+      ${learnBoundary ? `<line x1="${learnBoundary}" y1="${pad}" x2="${learnBoundary}" y2="${height - pad}" class="aixi-chart-boundary" />` : ""}
+      <line x1="${pad}" y1="${zeroY}" x2="${width - pad}" y2="${zeroY}" class="aixi-chart-baseline" />
+      <path d="${fillPath}" class="aixi-chart-fill" />
+      <polyline points="${points}" class="aixi-chart-line" />
+      ${selectedPoint ? `<circle cx="${selectedPoint.x}" cy="${selectedPoint.y}" r="5" class="aixi-chart-point" />` : ""}
+      <text x="${pad}" y="${pad - 4}" class="aixi-chart-label">${escapeHtmlText(formatSignedNumber(maxValue))}</text>
+      <text x="${pad}" y="${height - 4}" class="aixi-chart-label">${escapeHtmlText(formatSignedNumber(minValue))}</text>
+    </svg>
+  `;
+}
+
+function renderAixiBoardVisual() {
+  if (!aixiUi.board) return;
+  const selection = selectedAixiPlayback();
+  const environmentId = aixiState.response?.environment?.id || getAixiSelectionIds().environment;
+  const environment = aixiState.response?.environment || AIXI_ENVIRONMENT_INFO[environmentId];
+  const actionLabel = selection.actionLabel ? titleCaseToken(selection.actionLabel) : "Pending";
+  const rewardClass = rewardToneClass(selection.rewardAfter);
+  const summaryRow = `
+    <div class="aixi-pill-row">
+      <span class="aixi-pill ${rewardClass}">Reward ${formatSignedNumber(selection.rewardAfter)}</span>
+      <span class="aixi-pill">Cumulative ${formatSignedNumber(selection.cumulativeReward)}</span>
+      <span class="aixi-pill">${selection.phaseLabel}</span>
+    </div>
+  `;
+
+  if (!aixiState.response) {
+    const info = AIXI_ENVIRONMENT_INFO[environmentId];
+    aixiUi.board.innerHTML = `
+      <div class="aixi-empty-state">
+        <strong>${escapeHtmlText(info.label)}</strong>
+        <p>${escapeHtmlText(info.description)}</p>
+        <p>Start or run the planner to generate the live trace and environment view.</p>
+      </div>
+    `;
+    return;
+  }
+
+  if (environmentId === "coin-flip") {
+    const recent = aixiState.trace
+      .slice(Math.max(0, selection.index - 8), selection.index)
+      .map((step) => step.observation_after_label.includes("heads") ? "H" : "T");
+    const observed = selection.observationAfterLabel.includes("heads") ? "Heads" : "Tails";
+    aixiUi.board.innerHTML = `
+      <div class="aixi-visual-title">${escapeHtmlText(environment.label)}</div>
+      <p>${escapeHtmlText(environment.description)}</p>
+      <div class="aixi-coin-stage">
+        <div class="aixi-coin-face">${escapeHtmlText(observed.slice(0, 1))}</div>
+        <div class="aixi-coin-meta">
+          <div><strong>Prediction</strong> ${escapeHtmlText(actionLabel)}</div>
+          <div><strong>Observed</strong> ${escapeHtmlText(observed)}</div>
+        </div>
+      </div>
+      ${summaryRow}
+      <div class="aixi-sequence">${recent.map((item) => `<span class="aixi-seq-token">${item}</span>`).join("")}</div>
+    `;
+    return;
+  }
+
+  if (environmentId === "biased-rock-paper-scissor") {
+    const opponent = titleCaseToken(selection.observationAfterLabel.replace(/^opponent=/, ""));
+    aixiUi.board.innerHTML = `
+      <div class="aixi-visual-title">${escapeHtmlText(environment.label)}</div>
+      <p>${escapeHtmlText(environment.description)}</p>
+      <div class="aixi-versus">
+        <div class="aixi-versus-card">
+          <div class="aixi-versus-label">Agent</div>
+          <div class="aixi-versus-move">${escapeHtmlText(actionLabel)}</div>
+        </div>
+        <div class="aixi-versus-card">
+          <div class="aixi-versus-label">Opponent</div>
+          <div class="aixi-versus-move">${escapeHtmlText(opponent)}</div>
+        </div>
+      </div>
+      ${summaryRow}
+      <div class="aixi-board-caption">Observation after step: ${escapeHtmlText(selection.observationAfterLabel)}</div>
+    `;
+    return;
+  }
+
+  if (environmentId === "kuhn-poker") {
+    const before = parseKeyValueLabel(selection.observationBeforeLabel);
+    aixiUi.board.innerHTML = `
+      <div class="aixi-visual-title">${escapeHtmlText(environment.label)}</div>
+      <p>${escapeHtmlText(environment.description)}</p>
+      <div class="aixi-key-card-grid">
+        <div class="aixi-key-card"><span>Card</span><strong>${escapeHtmlText(before.card || "?")}</strong></div>
+        <div class="aixi-key-card"><span>Opponent</span><strong>${escapeHtmlText(titleCaseToken(before.opponent || "?"))}</strong></div>
+        <div class="aixi-key-card"><span>Action</span><strong>${escapeHtmlText(actionLabel)}</strong></div>
+      </div>
+      ${summaryRow}
+      <div class="aixi-board-caption">Decision state: ${escapeHtmlText(selection.observationBeforeLabel)}</div>
+    `;
+    return;
+  }
+
+  if (environmentId === "tictactoe") {
+    const rows = extractTicTacToeRows(selection.observationAfterLabel);
+    aixiUi.board.innerHTML = `
+      <div class="aixi-visual-title">${escapeHtmlText(environment.label)}</div>
+      <p>${escapeHtmlText(environment.description)}</p>
+      <div class="aixi-ttt-board">
+        ${rows
+          .flatMap((row) => row.split("").map((cell) => `<div class="aixi-ttt-cell cell-${cell === "." ? "empty" : cell.toLowerCase()}">${cell === "." ? "" : cell}</div>`))
+          .join("")}
+      </div>
+      ${summaryRow}
+      <div class="aixi-board-caption">Chosen action: ${escapeHtmlText(actionLabel)}</div>
+    `;
+    return;
+  }
+
+  const tiger = parseKeyValueLabel(selection.observationAfterLabel);
+  aixiUi.board.innerHTML = `
+    <div class="aixi-visual-title">${escapeHtmlText(environment.label)}</div>
+    <p>${escapeHtmlText(environment.description)}</p>
+    <div class="aixi-key-card-grid">
+      <div class="aixi-key-card"><span>Posture</span><strong>${escapeHtmlText(titleCaseToken(tiger.value || selection.observationAfterLabel.split(",")[0] || "unknown"))}</strong></div>
+      <div class="aixi-key-card"><span>Signal</span><strong>${escapeHtmlText(titleCaseToken(tiger.signal || "silent"))}</strong></div>
+      <div class="aixi-key-card"><span>Action</span><strong>${escapeHtmlText(actionLabel)}</strong></div>
+    </div>
+    ${summaryRow}
+    <div class="aixi-board-caption">Observation after step: ${escapeHtmlText(selection.observationAfterLabel)}</div>
+  `;
+}
+
+function renderAixiSummaryPanel() {
+  if (!aixiUi.summary) return;
+  if (!aixiState.response) {
+    const ids = getAixiSelectionIds();
+    const defaults = resolveAixiDefaults(ids.planner, ids.environment);
+    aixiUi.summary.innerHTML = `
+      <div class="aixi-summary-grid">
+        <div class="aixi-kpi"><span>Planner</span><strong>${escapeHtmlText(AIXI_PLANNER_INFO[ids.planner].label)}</strong></div>
+        <div class="aixi-kpi"><span>Environment</span><strong>${escapeHtmlText(AIXI_ENVIRONMENT_INFO[ids.environment].label)}</strong></div>
+        <div class="aixi-kpi"><span>Model</span><strong>${escapeHtmlText(AIXI_ALGORITHM_INFO[ids.algorithm].label)}</strong></div>
+        <div class="aixi-kpi"><span>Default budget</span><strong>${defaults.learnCycles + defaults.evalCycles} cycles</strong></div>
+      </div>
+    `;
+    return;
+  }
+
+  const { progress, stats, config, environment } = aixiState.response;
+  const methodSummary = config.model_method ? compactText(config.model_method, 56) : null;
+  aixiUi.summary.innerHTML = `
+    <div class="aixi-summary-grid">
+      <div class="aixi-kpi"><span>Total reward</span><strong>${formatSignedNumber(stats.total_reward)}</strong></div>
+      <div class="aixi-kpi"><span>Eval average</span><strong>${stats.eval_average_reward == null ? "n/a" : formatResultValue(stats.eval_average_reward)}</strong></div>
+      <div class="aixi-kpi"><span>Trace length</span><strong>${aixiState.trace.length}</strong></div>
+      <div class="aixi-kpi"><span>Actions</span><strong>${environment.agent_actions}</strong></div>
+      <div class="aixi-kpi"><span>Learn / eval</span><strong>${progress.learn_completed} / ${progress.eval_completed}</strong></div>
+      <div class="aixi-kpi"><span>Current observation</span><strong>${escapeHtmlText(stats.current_observation_label)}</strong></div>
+    </div>
+    <div class="aixi-config-list">
+      <div><strong>Resolved model:</strong> ${escapeHtmlText(AIXI_ALGORITHM_INFO[config.algorithm]?.label || config.algorithm)}</div>
+      <div><strong>Resolved environment:</strong> ${escapeHtmlText(environment.label)}</div>
+      <div><strong>CT depth:</strong> ${config.ct_depth}</div>
+      ${config.agent_horizon != null ? `<div><strong>Horizon:</strong> ${config.agent_horizon}</div>` : ""}
+      ${config.num_simulations != null ? `<div><strong>Simulations:</strong> ${config.num_simulations}</div>` : ""}
+      ${config.exploration_exploitation_ratio != null ? `<div><strong>Explore / exploit:</strong> ${formatResultValue(config.exploration_exploitation_ratio)}</div>` : ""}
+      ${config.baseline_exploration != null ? `<div><strong>Baseline exploration:</strong> ${formatResultValue(config.baseline_exploration)}</div>` : ""}
+      ${config.return_horizon != null ? `<div><strong>Return horizon:</strong> ${config.return_horizon}</div>` : ""}
+      ${config.return_bins != null ? `<div><strong>Return bins:</strong> ${config.return_bins}</div>` : ""}
+      ${config.rosa_max_order != null ? `<div><strong>ROSA max_order:</strong> ${config.rosa_max_order}</div>` : ""}
+      ${methodSummary ? `<div><strong>Method:</strong> <code>${escapeHtmlText(methodSummary)}</code></div>` : ""}
+    </div>
+  `;
+}
+
+function renderAixiStepDetailsPanel() {
+  if (!aixiUi.stepDetails) return;
+  const selection = selectedAixiPlayback();
+  if (!aixiState.response) {
+    aixiUi.stepDetails.innerHTML = `<div class="aixi-empty-state">Start a run to inspect transitions, rewards, and percept updates.</div>`;
+    return;
+  }
+  if (!selection.step) {
+    aixiUi.stepDetails.innerHTML = `
+      <div class="aixi-detail-list">
+        <div><strong>State:</strong> initial percept stream</div>
+        <div><strong>Observation:</strong> ${escapeHtmlText(selection.observationAfterLabel)}</div>
+        <div><strong>Reward:</strong> ${formatSignedNumber(selection.rewardAfter)}</div>
+      </div>
+    `;
+    return;
+  }
+  const step = selection.step;
+  aixiUi.stepDetails.innerHTML = `
+    <div class="aixi-detail-list">
+      <div><strong>Cycle:</strong> ${step.cycle}</div>
+      <div><strong>Phase:</strong> ${escapeHtmlText(titleCaseToken(step.phase))} (${step.phase_step})</div>
+      <div><strong>Action:</strong> ${escapeHtmlText(step.action_label)} [${step.action}]</div>
+      <div><strong>Observation before:</strong> ${escapeHtmlText(step.observation_before_label)}</div>
+      <div><strong>Reward before:</strong> ${formatSignedNumber(step.reward_before)}</div>
+      <div><strong>Observation after:</strong> ${escapeHtmlText(step.observation_after_label)}</div>
+      <div><strong>Reward after:</strong> ${formatSignedNumber(step.reward_after)}</div>
+      <div><strong>Cumulative reward:</strong> ${formatSignedNumber(step.cumulative_reward)}</div>
+    </div>
+  `;
+}
+
+function renderAixiTraceWindow() {
+  if (!aixiUi.traceTable) return;
+  if (!aixiState.trace.length) {
+    aixiUi.traceTable.innerHTML = `<div class="aixi-empty-state">Trace rows appear here as soon as the planner takes actions.</div>`;
+    return;
+  }
+  const selected = selectedAixiPlayback();
+  const center = selected.index || aixiState.trace.length;
+  const start = Math.max(0, center - 6);
+  const end = Math.min(aixiState.trace.length, start + 12);
+  aixiUi.traceTable.innerHTML = aixiState.trace
+    .slice(start, end)
+    .map((step, localIndex) => {
+      const absoluteIndex = start + localIndex + 1;
+      return `
+        <button
+          type="button"
+          class="aixi-trace-row ${absoluteIndex === selected.index ? "active" : ""} ${rewardToneClass(step.reward_after)}"
+          data-trace-index="${absoluteIndex}"
+        >
+          <span class="aixi-trace-cycle">#${step.cycle}</span>
+          <span>${escapeHtmlText(step.action_label)}</span>
+          <span>${escapeHtmlText(step.observation_after_label)}</span>
+          <span>${formatSignedNumber(step.reward_after)}</span>
+        </button>
+      `;
+    })
+    .join("");
+}
+
+function renderAixiProgressPanel() {
+  const response = aixiState.response;
+  if (!response) {
+    if (aixiUi.progressLabel) aixiUi.progressLabel.textContent = "Awaiting run";
+    if (aixiUi.progressCaption) aixiUi.progressCaption.textContent = "Start a session to stream the trajectory here.";
+    if (aixiUi.phase) aixiUi.phase.textContent = "Idle";
+    if (aixiUi.speed) aixiUi.speed.textContent = "0 cyc/s";
+    if (aixiUi.chunkLatency) aixiUi.chunkLatency.textContent = "0 ms";
+    if (aixiUi.progressFill) aixiUi.progressFill.style.width = "0%";
+    if (aixiUi.progressNumbers) aixiUi.progressNumbers.textContent = "0 / 0 cycles";
+    if (aixiUi.progressReward) aixiUi.progressReward.textContent = "Reward 0";
+    return;
+  }
+
+  const progress = response.progress;
+  const stats = response.stats;
+  const percent = clampValue((progress.percent_complete || 0) * 100, 0, 100);
+  if (aixiUi.progressLabel) {
+    aixiUi.progressLabel.textContent = `${response.planner_label} on ${response.environment.label}`;
+  }
+  if (aixiUi.progressCaption) {
+    aixiUi.progressCaption.textContent = `${progress.learn_completed}/${progress.learn_cycles} learn, ${progress.eval_completed}/${progress.eval_cycles} eval`;
+  }
+  if (aixiUi.phase) aixiUi.phase.textContent = response.done ? "Done" : progress.phase_label;
+  if (aixiUi.speed) {
+    const speed = recentAixiCyclesPerSecond();
+    aixiUi.speed.textContent = speed > 0 ? `${formatResultValue(speed)} cyc/s` : "0 cyc/s";
+  }
+  if (aixiUi.chunkLatency) {
+    aixiUi.chunkLatency.textContent = aixiState.lastChunkLatencyMs > 0
+      ? `${formatResultValue(aixiState.lastChunkLatencyMs)} ms`
+      : "0 ms";
+  }
+  if (aixiUi.progressFill) aixiUi.progressFill.style.width = `${percent}%`;
+  if (aixiUi.progressNumbers) {
+    aixiUi.progressNumbers.textContent = `${progress.total_completed} / ${progress.total_cycles} cycles (${formatAixiPercent(progress.percent_complete)})`;
+  }
+  if (aixiUi.progressReward) {
+    aixiUi.progressReward.textContent = `Reward ${formatSignedNumber(stats.total_reward)}`;
+  }
+}
+
+function renderAixiRuntimeStrip() {
+  const ids = getAixiSelectionIds();
+  const plannerLabel = aixiState.response?.planner_label || AIXI_PLANNER_INFO[ids.planner].label;
+  const environmentLabel = aixiState.response?.environment?.label || AIXI_ENVIRONMENT_INFO[ids.environment].label;
+  const algorithmId = aixiState.response?.config?.algorithm || ids.algorithm;
+  const algorithmLabel = AIXI_ALGORITHM_INFO[algorithmId]?.label || titleCaseToken(algorithmId);
+  if (aixiUi.runtimePlanner) aixiUi.runtimePlanner.textContent = plannerLabel;
+  if (aixiUi.runtimeEnvironment) aixiUi.runtimeEnvironment.textContent = environmentLabel;
+  if (aixiUi.runtimeAlgorithm) aixiUi.runtimeAlgorithm.textContent = algorithmLabel;
+}
+
+function renderAixiPlaybackUi() {
+  const selection = selectedAixiPlayback();
+  if (aixiUi.playbackSlider) {
+    aixiUi.playbackSlider.max = String(aixiState.trace.length);
+    aixiUi.playbackSlider.value = String(selection.index);
+    aixiUi.playbackSlider.disabled = !aixiState.trace.length;
+  }
+  if (aixiUi.playbackLabel) {
+    aixiUi.playbackLabel.textContent = selection.step
+      ? `Cycle ${selection.step.cycle} of ${aixiState.trace.length}`
+      : `Initial state (${aixiState.trace.length} steps recorded)`;
+  }
+  if (aixiUi.playbackCaption) {
+    aixiUi.playbackCaption.textContent = selection.step
+      ? `${selection.step.action_label} -> ${selection.step.observation_after_label}`
+      : "Move the slider or use Jump to Live while the run streams in.";
+  }
+  if (aixiUi.playbackPhase) {
+    aixiUi.playbackPhase.textContent = selection.phaseLabel.toLowerCase();
+  }
+}
+
+function updateAixiConfigNote() {
+  if (!aixiUi.configNote) return;
+  if (!aixiState.response) {
+    aixiUi.configNote.textContent = "Controls set the next run. Start / Reconfigure resolves the exact parameters in WASM.";
+    return;
+  }
+  const dirty = currentAixiRequestSignature() && currentAixiRequestSignature() !== aixiState.requestSignature;
+  if (dirty) {
+    aixiUi.configNote.textContent = "Controls differ from the active run. Start / Reconfigure will launch a fresh session with the new settings.";
+  } else if (aixiState.autoRun) {
+    aixiUi.configNote.textContent = "Run is live. Use Pause to inspect the current trace without advancing.";
+  } else if (aixiState.response.done) {
+    aixiUi.configNote.textContent = "Run completed. You can scrub the full trace or reconfigure and launch another session.";
+  } else {
+    aixiUi.configNote.textContent = "Session is paused. Step manually or continue the run from the current state.";
+  }
+}
+
+function updateAixiControls() {
+  const hasSession = Boolean(aixiState.sessionId);
+  const done = Boolean(aixiState.response?.done);
+  if (aixiUi.startButton) aixiUi.startButton.disabled = aixiState.busy;
+  if (aixiUi.runButton) aixiUi.runButton.disabled = aixiState.busy || (hasSession && aixiState.autoRun) || (hasSession && done && !aixiSessionNeedsRestart());
+  if (aixiUi.pauseButton) aixiUi.pauseButton.disabled = !aixiState.autoRun;
+  if (aixiUi.stepButton) aixiUi.stepButton.disabled = aixiState.busy || aixiState.autoRun;
+  if (aixiUi.stepChunkButton) aixiUi.stepChunkButton.disabled = aixiState.busy || aixiState.autoRun;
+  if (aixiUi.resetButton) aixiUi.resetButton.disabled = !hasSession && !aixiState.trace.length;
+  if (aixiUi.liveButton) aixiUi.liveButton.disabled = !aixiState.trace.length;
+}
+
+function renderAixiDemo() {
+  updateAixiConfigVisibility();
+  renderAixiRuntimeStrip();
+  renderAixiProgressPanel();
+  renderAixiBoardVisual();
+  if (aixiUi.chart) {
+    aixiUi.chart.innerHTML = buildAixiChartSvg();
+  }
+  renderAixiSummaryPanel();
+  renderAixiPlaybackUi();
+  renderAixiStepDetailsPanel();
+  renderAixiTraceWindow();
+  updateAixiConfigNote();
+  updateAixiControls();
+}
+
+function scheduleAixiAutorun() {
+  clearAixiTimer();
+  if (!aixiState.autoRun || !aixiState.sessionId) {
+    return;
+  }
+  aixiState.timerId = window.setTimeout(() => {
+    aixiState.timerId = 0;
+    if (!aixiState.autoRun) {
+      return;
+    }
+    try {
+      if (!aixiState.sessionId || aixiState.response?.done) {
+        stopAixiAutorun();
+        renderAixiDemo();
+        return;
+      }
+      performAixiStep(parseAixiStepChunk());
+      renderAixiDemo();
+      if (aixiState.autoRun && !aixiState.response?.done) {
+        scheduleAixiAutorun();
+      } else {
+        stopAixiAutorun();
+        renderAixiDemo();
+      }
+    } catch (err) {
+      aixiState.busy = false;
+      stopAixiAutorun();
+      setAixiError(err?.message || String(err));
+      renderAixiDemo();
+    }
+  }, 0);
+}
+
+function ensureAixiSessionForExecution() {
+  if (aixiSessionNeedsRestart()) {
+    startAixiSession();
+  }
+}
+
+function handleAixiStart() {
+  try {
+    setAixiError("");
+    stopAixiAutorun();
+    startAixiSession();
+    renderAixiDemo();
+  } catch (err) {
+    setAixiError(err?.message || String(err));
+    renderAixiDemo();
+  }
+}
+
+function handleAixiRun() {
+  try {
+    setAixiError("");
+    ensureAixiSessionForExecution();
+    if (aixiState.response?.done) {
+      renderAixiDemo();
+      return;
+    }
+    aixiState.autoRun = true;
+    renderAixiDemo();
+    scheduleAixiAutorun();
+  } catch (err) {
+    setAixiError(err?.message || String(err));
+    renderAixiDemo();
+  }
+}
+
+function handleAixiManualStep(stepCount) {
+  try {
+    setAixiError("");
+    stopAixiAutorun();
+    ensureAixiSessionForExecution();
+    if (!aixiState.response?.done) {
+      performAixiStep(stepCount);
+    }
+    renderAixiDemo();
+  } catch (err) {
+    aixiState.busy = false;
+    setAixiError(err?.message || String(err));
+    renderAixiDemo();
+  }
+}
+
+function handleAixiReset() {
+  setAixiError("");
+  destroyAixiSessionSilently();
+  aixiState = createEmptyAixiState();
+  renderAixiDemo();
+}
 
 function formatResultValue(value) {
   if (value === null || value === undefined) {
@@ -1223,11 +2580,16 @@ function getSelectedMeta() {
 }
 
 function methodEnabled(meta) {
-  const backend = (rateBackendSelect?.value || "").trim().toLowerCase();
+  const backend = normalizeRateBackendName(rateBackendSelect?.value);
+  const ncdBackend = normalizeNcdBackendName(ncdBackendSelect?.value);
   const needsRateMethod = Boolean(
-    meta.rateBackend && (backend === "ctw" || backend === "fac-ctw" || backend === "ppmd")
+    meta.rateBackend
+      && (backend === "ctw" || backend === "fac-ctw" || backend === "ppmd" || backend === "rwkv7" || backend === "mamba")
   );
-  return Boolean(meta.method || needsRateMethod);
+  const needsNcdMethod = Boolean(
+    meta.ncdBackend && (ncdBackend === "rwkv7" || ncdBackend === "mamba")
+  );
+  return Boolean(meta.method || needsRateMethod || needsNcdMethod);
 }
 
 function updatePrimitiveUi() {
@@ -1256,13 +2618,18 @@ function updatePrimitiveUi() {
 
   // Improve "method" guidance based on the selected backend.
   if (enableMethod) {
-    const rb = (rateBackendSelect?.value || "").trim().toLowerCase();
+    const rb = normalizeRateBackendName(rateBackendSelect?.value);
+    const nb = normalizeNcdBackendName(ncdBackendSelect?.value);
     if (meta.rateBackend && rb === "mixture") {
       methodInput.placeholder = "Mixture configured below";
     } else if (meta.rateBackend && rb === "ppmd") {
       methodInput.placeholder = "order (e.g. 10)";
     } else if (meta.rateBackend && (rb === "ctw" || rb === "fac-ctw")) {
       methodInput.placeholder = "depth (e.g. 16)";
+    } else if ((meta.rateBackend && rb === "rwkv7") || (meta.ncdBackend && nb === "rwkv7")) {
+      methodInput.placeholder = DEFAULT_HOSTED_RWKV_METHOD;
+    } else if ((meta.rateBackend && rb === "mamba") || (meta.ncdBackend && nb === "mamba")) {
+      methodInput.placeholder = DEFAULT_HOSTED_MAMBA_METHOD;
     } else {
       methodInput.placeholder = "depth/order when required";
     }
@@ -1365,26 +2732,17 @@ function applyCliExample(example) {
   }
 }
 
+function initAixiDemo() {
+  if (!aixiUi.planner) return;
+  applyAixiDefaults();
+  renderAixiDemo();
+}
+
 function initExamples() {
   renderExamples("cli-examples", cliExamples, applyCliExample);
   renderExamples("batch-examples", batchExamples, (ex) => {
     document.getElementById("batch-jsonl").value = ex.jsonl;
   });
-
-  const aixiSelect = document.getElementById("aixi-example");
-  if (aixiSelect) {
-    aixiSelect.innerHTML = "";
-    aixiExamples.forEach((ex) => {
-      const opt = document.createElement("option");
-      opt.value = ex.path;
-      opt.textContent = ex.name;
-      aixiSelect.appendChild(opt);
-    });
-    if (aixiExamples[0]) {
-      aixiSelect.value = aixiExamples[0].path;
-      loadAixiSnapshot(aixiExamples[0].path);
-    }
-  }
 }
 
 async function runCliRunner() {
@@ -1477,99 +2835,6 @@ function updateCliPreview() {
   cliPreviewEl.textContent = `infotheory ${args.join(" ")}`;
 }
 
-function computeSnapshotSummary(snapshot) {
-  const steps = snapshot.steps || [];
-  const totalReward = steps.reduce((sum, step) => sum + (Number(step.reward) || 0), 0);
-  const wins = steps.filter((step) => Number(step.reward) > 0).length;
-  const rounds = steps.length;
-  const avgReward = rounds ? (totalReward / rounds).toFixed(2) : "0.00";
-  const winRate = rounds ? `${Math.round((wins / rounds) * 100)}%` : "0%";
-  return { totalReward, avgReward, winRate, rounds };
-}
-
-function renderAixiBoard(snapshot) {
-  const board = document.getElementById("aixi-board");
-  if (!board) return;
-  if (!snapshot.steps || !snapshot.steps.length) {
-    board.innerHTML = `<div class="label">${snapshot.name}</div><p>No steps available.</p>`;
-    return;
-  }
-  const last = snapshot.steps[snapshot.steps.length - 1];
-  if (snapshot.game === "coinflip") {
-    const flips = snapshot.steps.map((step) => (step.observation.includes("H") ? "H" : "T")).slice(-6);
-    board.innerHTML = `
-      <div class="label">${snapshot.name}</div>
-      <p>${snapshot.description}</p>
-      <div class="coin-row">${flips.map((f) => `<span class="coin">${f}</span>`).join("")}</div>
-      <div class="board-meta">Last action: ${last.action} | Last reward: ${last.reward}</div>
-    `;
-    return;
-  }
-  if (snapshot.game === "rps") {
-    board.innerHTML = `
-      <div class="label">${snapshot.name}</div>
-      <p>${snapshot.description}</p>
-      <div class="rps-row">
-        <div class="rps-card">Agent: ${last.action.toUpperCase()}</div>
-        <div class="rps-card">Opponent: ${last.observation.split("=")[1].toUpperCase()}</div>
-      </div>
-      <div class="board-meta">Last reward: ${last.reward}</div>
-    `;
-    return;
-  }
-  if (snapshot.game === "kuhn") {
-    const card = last.observation.split(",")[0].split("=")[1];
-    const opp = last.observation.split(",")[1].split("=")[1];
-    board.innerHTML = `
-      <div class="label">${snapshot.name}</div>
-      <p>${snapshot.description}</p>
-      <div class="kuhn-row">
-        <div class="kuhn-card">Card: ${card}</div>
-        <div class="kuhn-card">Opponent: ${opp}</div>
-        <div class="kuhn-card">Action: ${last.action}</div>
-      </div>
-      <div class="board-meta">Last reward: ${last.reward}</div>
-    `;
-    return;
-  }
-  board.innerHTML = `<div class="label">${snapshot.name}</div>`;
-}
-
-function renderAixiSteps(snapshot) {
-  const stepsEl = document.getElementById("aixi-steps");
-  if (!stepsEl) return;
-  stepsEl.innerHTML = "";
-  snapshot.steps.slice(-6).forEach((step) => {
-    const row = document.createElement("div");
-    row.className = "aixi-step";
-    row.innerHTML = `
-      <div>t=${step.t} | obs: ${step.observation}</div>
-      <div>action: ${step.action} | reward: ${step.reward}</div>
-    `;
-    stepsEl.appendChild(row);
-  });
-}
-
-function renderAixiEval(snapshot) {
-  const evalEl = document.getElementById("aixi-eval");
-  if (!evalEl) return;
-  const summary = computeSnapshotSummary(snapshot);
-  evalEl.innerHTML = `
-    <div>Total reward: ${summary.totalReward}</div>
-    <div>Average reward: ${summary.avgReward}</div>
-    <div>Win rate: ${summary.winRate}</div>
-    <div>Rounds shown: ${summary.rounds}</div>
-  `;
-}
-
-function loadAixiSnapshot(path) {
-  const snapshot = aixiSnapshots[path];
-  if (!snapshot) return;
-  renderAixiBoard(snapshot);
-  renderAixiSteps(snapshot);
-  renderAixiEval(snapshot);
-}
-
 function initHandlers() {
   const runnerRun = document.getElementById("runner-run");
   if (runnerRun) runnerRun.addEventListener("click", runCliRunner);
@@ -1605,11 +2870,87 @@ function initHandlers() {
     });
   }
 
-  const aixiLoad = document.getElementById("aixi-load");
-  if (aixiLoad) {
-    aixiLoad.addEventListener("click", () => {
-      const path = document.getElementById("aixi-example").value;
-      loadAixiSnapshot(path);
+  if (aixiUi.planner) {
+    aixiUi.planner.addEventListener("change", () => {
+      applyAixiDefaults();
+      renderAixiDemo();
+    });
+  }
+  if (aixiUi.environment) {
+    aixiUi.environment.addEventListener("change", () => {
+      applyAixiDefaults();
+      renderAixiDemo();
+    });
+  }
+  if (aixiUi.algorithm) {
+    aixiUi.algorithm.addEventListener("change", () => {
+      syncAixiMethodField(true);
+      renderAixiDemo();
+    });
+  }
+  [
+    aixiUi.stepChunk,
+    aixiUi.learnCycles,
+    aixiUi.evalCycles,
+    aixiUi.ctDepth,
+    aixiUi.randomSeed,
+    aixiUi.exploreEpsilon,
+    aixiUi.exploreGamma,
+    aixiUi.discountGamma,
+    aixiUi.agentHorizon,
+    aixiUi.numSimulations,
+    aixiUi.explorationRatio,
+    aixiUi.baselineExploration,
+    aixiUi.returnHorizon,
+    aixiUi.returnBins,
+    aixiUi.augmentationPeriod,
+    aixiUi.historyPruneKeepSteps,
+    aixiUi.coinFlipProbability,
+    aixiUi.rosaMaxOrder,
+    aixiUi.modelMethod,
+    aixiUi.observationKeyMode,
+  ].filter(Boolean).forEach((input) => {
+    input.addEventListener("input", renderAixiDemo);
+    input.addEventListener("change", renderAixiDemo);
+  });
+
+  if (aixiUi.startButton) aixiUi.startButton.addEventListener("click", handleAixiStart);
+  if (aixiUi.runButton) aixiUi.runButton.addEventListener("click", handleAixiRun);
+  if (aixiUi.pauseButton) aixiUi.pauseButton.addEventListener("click", () => {
+    stopAixiAutorun();
+    renderAixiDemo();
+  });
+  if (aixiUi.stepButton) aixiUi.stepButton.addEventListener("click", () => {
+    handleAixiManualStep(1);
+  });
+  if (aixiUi.stepChunkButton) aixiUi.stepChunkButton.addEventListener("click", () => {
+    handleAixiManualStep(parseAixiStepChunk());
+  });
+  if (aixiUi.resetButton) aixiUi.resetButton.addEventListener("click", handleAixiReset);
+  if (aixiUi.liveButton) {
+    aixiUi.liveButton.addEventListener("click", () => {
+      aixiState.followLive = true;
+      aixiState.playbackIndex = aixiState.trace.length;
+      renderAixiDemo();
+    });
+  }
+  if (aixiUi.playbackSlider) {
+    aixiUi.playbackSlider.addEventListener("input", (event) => {
+      const value = clampValue(Number(event.target.value) || 0, 0, aixiState.trace.length);
+      aixiState.playbackIndex = value;
+      aixiState.followLive = value === aixiState.trace.length;
+      renderAixiDemo();
+    });
+  }
+  if (aixiUi.traceTable) {
+    aixiUi.traceTable.addEventListener("click", (event) => {
+      const target = event.target instanceof Element ? event.target : event.target?.parentElement;
+      const button = target?.closest("[data-trace-index]");
+      if (!button) return;
+      const value = clampValue(Number(button.dataset.traceIndex) || 0, 0, aixiState.trace.length);
+      aixiState.playbackIndex = value;
+      aixiState.followLive = value === aixiState.trace.length;
+      renderAixiDemo();
     });
   }
 
@@ -1637,6 +2978,7 @@ function bootWorkspace(){
   initTabs();
   initInputBlocks();
   initExamples();
+  initAixiDemo();
   updatePrimitiveUi();
   updateCliPreview();
   initHandlers();
@@ -1644,5 +2986,8 @@ function bootWorkspace(){
 }
 
 if (document.body?.dataset?.page === "workspace") {
+  window.addEventListener("beforeunload", () => {
+    destroyAixiSessionSilently();
+  });
   bootWorkspace();
 }

@@ -5,6 +5,7 @@ description = "Compiler + authoring workspace for citation-heavy technical sites
 requires-python = ">=3.12"
 dependencies = [
   "markdown-it-py>=3.0.0",
+  "playwright>=1.54.0",
   "pytest>=8.0.0",
 ]
 
@@ -13,3 +14,6 @@ package = false
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
+markers = [
+  "browser: headless browser integration checks",
+]
