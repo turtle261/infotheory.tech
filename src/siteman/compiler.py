@@ -69,6 +69,7 @@ class SiteCompiler:
         self.site_cfg = config.get("site", {})
         self.nav_cfg = config.get("navigation", {})
         self.embed_cfg = config.get("embeds", {})
+        self.docs_cfg = config.get("docs", {})
         self.validation_defaults = config.get("validation", {}).get("defaults", {})
 
         repo_cfg = self.site_cfg.get("code_repository", {})
@@ -567,7 +568,63 @@ class SiteCompiler:
 
         subprocess.run(["bash", str(script)], cwd=self.project_root, check=True, env=env)
 
-    def compile(self, run_wasm_build: bool = True) -> BuildResult:
+    def _build_python_api_docs_if_enabled(self) -> None:
+        docs_cfg = self.docs_cfg.get("python_api", {})
+        if not docs_cfg.get("build_on_compile", True):
+            return
+
+        script_rel = str(docs_cfg.get("build_script", "site/python_api_docs/build_python_api_docs.sh"))
+        script = self.project_root / script_rel
+        if not script.exists():
+            raise ValueError(f"Configured Python API docs build script does not exist: {script}")
+
+        output_subdir = str(docs_cfg.get("output_subdir", "python-api")).strip().strip("/")
+        if not output_subdir:
+            raise ValueError("Configured Python API docs output_subdir must not be empty")
+
+        env = os.environ.copy()
+        env.setdefault("TMPDIR", "/var/tmp/siteman")
+        pathlib.Path(env["TMPDIR"]).mkdir(parents=True, exist_ok=True)
+        env["INFOTHEORY_REPO_ROOT"] = str(self.repo_root)
+        env["INFOTHEORY_SITE_ROOT"] = str(self.project_root)
+        env["INFOTHEORY_PYTHON_DOCS_OUTPUT_DIR"] = str((self.generated_dir / output_subdir).resolve())
+        env["INFOTHEORY_PYTHON_DOCS_BUILD_DIR"] = str((self.project_root / ".python-api-build").resolve())
+
+        subprocess.run(["bash", str(script)], cwd=self.project_root, check=True, env=env)
+
+    def _write_python_api_docs_placeholder(self) -> None:
+        docs_cfg = self.docs_cfg.get("python_api", {})
+        output_subdir = str(docs_cfg.get("output_subdir", "python-api")).strip().strip("/")
+        if not output_subdir:
+            return
+
+        target = self.generated_dir / output_subdir / "index.html"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(
+            (
+                "<!doctype html>\n"
+                "<html lang=\"en\">\n"
+                "<head>\n"
+                "  <meta charset=\"utf-8\" />\n"
+                "  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n"
+                "  <title>InfoTheory Python API Docs</title>\n"
+                "  <style>body{font-family:Georgia,serif;background:#f4ecd2;color:#241a10;"
+                "margin:0;padding:3rem;}main{max-width:52rem;margin:0 auto;background:#fff9e8;"
+                "border:1px solid #cfbf89;padding:2rem 2.5rem;}a{color:#8a3f00;}</style>\n"
+                "</head>\n"
+                "<body>\n"
+                "  <main>\n"
+                "    <h1>InfoTheory Python API Docs</h1>\n"
+                "    <p>This compile skipped the generated Python API docs build step.</p>\n"
+                "    <p>Re-run the site build without <code>--skip-python-docs</code> to generate the full Sphinx reference.</p>\n"
+                "  </main>\n"
+                "</body>\n"
+                "</html>\n"
+            ),
+            encoding="utf-8",
+        )
+
+    def compile(self, run_wasm_build: bool = True, run_python_docs_build: bool = True) -> BuildResult:
         if self.generated_dir.exists():
             shutil.rmtree(self.generated_dir)
         self.generated_dir.mkdir(parents=True, exist_ok=True)
@@ -580,6 +637,10 @@ class SiteCompiler:
         prev_manifest = load_citation_manifest(self.citation_manifest_path)
 
         self._copy_static()
+        if run_python_docs_build:
+            self._build_python_api_docs_if_enabled()
+        else:
+            self._write_python_api_docs_placeholder()
 
         output_html: dict[str, str] = {}
         all_messages: list[CitationMessage] = []

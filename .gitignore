@@ -1,5 +1,10 @@
+# Generated site output
 /site/generated/
 /site/wasm/infotheory_workspace_wasm/target/
+/.python-api-build/
+
+# Local environments and caches
 /.venv/
+/.pytest_cache/
 __pycache__/
 *.pyc

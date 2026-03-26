@@ -32,6 +32,8 @@ Build the site:
 TMPDIR=/var/tmp/siteman uv run python3 siteman.py build
 ```
 
+That build also generates the hosted Python API docs at `site/generated/python-api/`.
+
 Compile and validate citations:
 
 ```bash

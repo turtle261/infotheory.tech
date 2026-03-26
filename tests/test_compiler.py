@@ -18,9 +18,13 @@ def _compiler() -> SiteCompiler:
     return SiteCompiler(load_config(CONFIG_PATH))
 
 
+def _compile_fast(compiler: SiteCompiler) -> None:
+    compiler.compile(run_wasm_build=False, run_python_docs_build=False)
+
+
 def test_compile_generates_core_outputs_and_manifest() -> None:
     compiler = _compiler()
-    result = compiler.compile(run_wasm_build=False)
+    result = compiler.compile(run_wasm_build=False, run_python_docs_build=False)
 
     assert result.output_dir == GENERATED_DIR
     assert (GENERATED_DIR / "index.html").exists()
@@ -36,7 +40,7 @@ def test_compile_generates_core_outputs_and_manifest() -> None:
 
 def test_metadata_markers_do_not_leak_into_rendered_output() -> None:
     compiler = _compiler()
-    compiler.compile(run_wasm_build=False)
+    _compile_fast(compiler)
 
     for html_path in GENERATED_DIR.glob("*.html"):
         content = html_path.read_text(encoding="utf-8").lower()
@@ -46,7 +50,7 @@ def test_metadata_markers_do_not_leak_into_rendered_output() -> None:
 
 def test_workspace_embed_script_present_and_wired() -> None:
     compiler = _compiler()
-    compiler.compile(run_wasm_build=False)
+    _compile_fast(compiler)
     index_html = (GENERATED_DIR / "index.html").read_text(encoding="utf-8")
 
     assert 'import init, {run_operation} from "./assets/wasm/infotheory_workspace.js";' in index_html
@@ -56,7 +60,7 @@ def test_workspace_embed_script_present_and_wired() -> None:
 
 def test_sitemap_contains_root_not_index_path() -> None:
     compiler = _compiler()
-    compiler.compile(run_wasm_build=False)
+    _compile_fast(compiler)
     sitemap = (GENERATED_DIR / "sitemap.xml").read_text(encoding="utf-8")
     assert "<loc>https://infotheory.tech/</loc>" in sitemap
     assert "<loc>https://infotheory.tech/index.html</loc>" not in sitemap
@@ -64,7 +68,7 @@ def test_sitemap_contains_root_not_index_path() -> None:
 
 def test_workspace_page_preserves_hosted_controls() -> None:
     compiler = _compiler()
-    compiler.compile(run_wasm_build=False)
+    _compile_fast(compiler)
     index_html = (GENERATED_DIR / "index.html").read_text(encoding="utf-8")
     workspace_js = (GENERATED_DIR / "workspace.js").read_text(encoding="utf-8")
 
@@ -88,6 +92,18 @@ def test_workspace_page_preserves_hosted_controls() -> None:
     assert "Workspace" in index_html
 
 
+def test_compile_generates_python_api_docs_and_sidebar_link() -> None:
+    compiler = _compiler()
+    compiler.compile(run_wasm_build=False, run_python_docs_build=True)
+
+    index_html = (GENERATED_DIR / "index.html").read_text(encoding="utf-8")
+    python_index = GENERATED_DIR / "python-api" / "index.html"
+
+    assert python_index.exists()
+    assert "Python API Docs" in index_html
+    assert './python-api/index.html' in index_html
+
+
 def test_browser_validation_script_is_present() -> None:
     script = PROJECT_ROOT / "run_browser_tests.sh"
     content = script.read_text(encoding="utf-8")
@@ -100,7 +116,7 @@ def test_browser_validation_script_is_present() -> None:
 
 def test_cmr_bibliography_citations_resolve() -> None:
     compiler = _compiler()
-    result = compiler.compile(run_wasm_build=False)
+    result = compiler.compile(run_wasm_build=False, run_python_docs_build=False)
     cmr_errors = [m for m in result.messages if m.page_slug == "cmr" and m.level == "error"]
     assert cmr_errors == []
 
@@ -145,12 +161,12 @@ def test_missing_embed_widget_raises_on_formal_page(tmp_path: pathlib.Path) -> N
 
     compiler = SiteCompiler(load_config(cfg_path))
     with pytest.raises(ValueError, match="Formal page validation failed"):
-        compiler.compile(run_wasm_build=False)
+        compiler.compile(run_wasm_build=False, run_python_docs_build=False)
 
 
 def test_workspace_embed_is_not_wrapped_in_paragraph() -> None:
     compiler = _compiler()
-    compiler.compile(run_wasm_build=False)
+    _compile_fast(compiler)
     index_html = (GENERATED_DIR / "index.html").read_text(encoding="utf-8")
 
     assert '<section class="workspace-section">' in index_html
@@ -159,7 +175,7 @@ def test_workspace_embed_is_not_wrapped_in_paragraph() -> None:
 
 def test_workspace_html_not_escaped_into_code_blocks() -> None:
     compiler = _compiler()
-    compiler.compile(run_wasm_build=False)
+    _compile_fast(compiler)
     index_html = (GENERATED_DIR / "index.html").read_text(encoding="utf-8")
 
     assert '&lt;div class=&quot;stage-grid&quot;&gt;' not in index_html
@@ -237,5 +253,5 @@ def test_compiler_loads_pages_from_nested_markdown_subdirs(tmp_path: pathlib.Pat
     )
 
     compiler = SiteCompiler(load_config(cfg_path))
-    result = compiler.compile(run_wasm_build=False)
+    result = compiler.compile(run_wasm_build=False, run_python_docs_build=False)
     assert (result.output_dir / "wiki/nested.html").exists()

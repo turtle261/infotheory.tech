@@ -30,6 +30,7 @@ items = [
   { kind = "external", href = "https://github.com/turtle261/infotheory", label = "Get Code" },
   { kind = "external", href = "https://infotheory.dev", label = "Development Roadmap" },
   { kind = "external", href = "https://docs.infotheory.dev/infotheory/", label = "Rust API Docs" },
+  { kind = "external", href = "./python-api/index.html", label = "Python API Docs" },
   { kind = "page", slug = "cmr", label = "CMR Network", class = "nav-link-cmr" },
 ]
 
@@ -48,6 +49,11 @@ module_js = "./assets/wasm/infotheory_workspace.js"
 mount_id = "workspace-wasm"
 init_symbol = "run_operation"
 ready_event = "infotheory-wasm-ready"
+
+[docs.python_api]
+build_on_compile = true
+build_script = "site/python_api_docs/build_python_api_docs.sh"
+output_subdir = "python-api"
 
 [validation.defaults]
 hard_levels = ["error"]

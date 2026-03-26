@@ -1,0 +1,67 @@
+body {
+  background: #f4ecd2;
+  color: #251c12;
+  font-family: "Georgia", "Times New Roman", serif;
+}
+
+div.document {
+  max-width: 1180px;
+}
+
+div.documentwrapper {
+  background: linear-gradient(180deg, rgba(255, 251, 236, 0.98), rgba(248, 240, 210, 0.98));
+}
+
+div.body {
+  line-height: 1.6;
+}
+
+div.sphinxsidebar {
+  background: #1b140b;
+  color: #e7d8a4;
+}
+
+div.sphinxsidebar a {
+  color: #f3e29b;
+}
+
+div.sphinxsidebar h3,
+div.sphinxsidebar h4,
+div.sphinxsidebar .logo {
+  color: #fff4c7;
+}
+
+div.related {
+  background: #2c2113;
+  color: #f4e5aa;
+}
+
+div.related a {
+  color: #fff4c7;
+}
+
+div.body h1,
+div.body h2,
+div.body h3 {
+  color: #2b1f11;
+}
+
+div.body a {
+  color: #8a3f00;
+}
+
+code,
+tt,
+.sig,
+.sig-name {
+  font-family: "Iosevka", "SFMono-Regular", "Menlo", monospace;
+}
+
+dl.py.function,
+dl.py.class,
+dl.py.method,
+dl.py.attribute,
+dl.py.data {
+  border-top: 1px solid #cfbf89;
+  padding-top: 1rem;
+}

@@ -30,10 +30,17 @@ def _ctx_from(argv_config: str | None) -> Context:
     return Context(root=root, config_path=config_path)
 
 
-def _run_compile(ctx: Context, run_wasm_build: bool = True) -> tuple[int, SiteCompiler]:
+def _run_compile(
+    ctx: Context,
+    run_wasm_build: bool = True,
+    run_python_docs_build: bool = True,
+) -> tuple[int, SiteCompiler]:
     cfg = load_config(ctx.config_path)
     compiler = SiteCompiler(cfg)
-    result = compiler.compile(run_wasm_build=run_wasm_build)
+    result = compiler.compile(
+        run_wasm_build=run_wasm_build,
+        run_python_docs_build=run_python_docs_build,
+    )
 
     summary = summarize_messages(result.messages)
     print(f"Build output: {result.output_dir}")
@@ -45,13 +52,21 @@ def _run_compile(ctx: Context, run_wasm_build: bool = True) -> tuple[int, SiteCo
 
 def cmd_build(args: argparse.Namespace) -> int:
     ctx = _ctx_from(args.config)
-    _run_compile(ctx, run_wasm_build=not args.skip_wasm)
+    _run_compile(
+        ctx,
+        run_wasm_build=not args.skip_wasm,
+        run_python_docs_build=not args.skip_python_docs,
+    )
     return 0
 
 
 def cmd_validate(args: argparse.Namespace) -> int:
     ctx = _ctx_from(args.config)
-    _run_compile(ctx, run_wasm_build=not args.skip_wasm)
+    _run_compile(
+        ctx,
+        run_wasm_build=not args.skip_wasm,
+        run_python_docs_build=not args.skip_python_docs,
+    )
     return 0
 
 
@@ -65,7 +80,11 @@ def _resolve_preview_target(compiler: SiteCompiler, page_slug: str) -> pathlib.P
 
 def cmd_preview(args: argparse.Namespace) -> int:
     ctx = _ctx_from(args.config)
-    _, compiler = _run_compile(ctx, run_wasm_build=not args.skip_wasm)
+    _, compiler = _run_compile(
+        ctx,
+        run_wasm_build=not args.skip_wasm,
+        run_python_docs_build=not args.skip_python_docs,
+    )
 
     page = args.page
     target = _resolve_preview_target(compiler, page)
@@ -83,7 +102,11 @@ def cmd_preview(args: argparse.Namespace) -> int:
 
 def cmd_serve(args: argparse.Namespace) -> int:
     ctx = _ctx_from(args.config)
-    _, compiler = _run_compile(ctx, run_wasm_build=not args.skip_wasm)
+    _, compiler = _run_compile(
+        ctx,
+        run_wasm_build=not args.skip_wasm,
+        run_python_docs_build=not args.skip_python_docs,
+    )
 
     host = args.host
     port = args.port
@@ -175,15 +198,18 @@ def make_parser() -> argparse.ArgumentParser:
 
     build = sub.add_parser("build", help="Compile site output")
     build.add_argument("--skip-wasm", action="store_true", help="Skip WASM build step")
+    build.add_argument("--skip-python-docs", action="store_true", help="Skip Python API docs build step")
     build.set_defaults(func=cmd_build)
 
     validate = sub.add_parser("validate", help="Compile + validate citations/links")
     validate.add_argument("--skip-wasm", action="store_true", help="Skip WASM build step")
+    validate.add_argument("--skip-python-docs", action="store_true", help="Skip Python API docs build step")
     validate.set_defaults(func=cmd_validate)
 
     preview = sub.add_parser("preview", help="Compile then render page in terminal renderer")
     preview.add_argument("page", help="Page slug (e.g. workspace, library, cmr)")
     preview.add_argument("--skip-wasm", action="store_true", help="Skip WASM build step")
+    preview.add_argument("--skip-python-docs", action="store_true", help="Skip Python API docs build step")
     preview.set_defaults(func=cmd_preview)
 
     serve = sub.add_parser("serve", help="Compile then serve output via local HTTP")
@@ -191,6 +217,7 @@ def make_parser() -> argparse.ArgumentParser:
     serve.add_argument("--port", type=int, default=8787)
     serve.add_argument("--open-browser", action="store_true")
     serve.add_argument("--skip-wasm", action="store_true", help="Skip WASM build step")
+    serve.add_argument("--skip-python-docs", action="store_true", help="Skip Python API docs build step")
     serve.set_defaults(func=cmd_serve)
 
     configure = sub.add_parser("configure", help="Configure editor/renderer preferences")
