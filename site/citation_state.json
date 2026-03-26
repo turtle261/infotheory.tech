@@ -8,8 +8,8 @@
         "agent_config": {
           "branch": "python",
           "fallback_reason": null,
-          "line_end": 20,
-          "line_start": 20,
+          "line_end": 24,
+          "line_start": 24,
           "path": "src/aixi/agent.rs",
           "permalink_commit": "7ed7fcde3a3d361cc897c8833931ae267c9b36eb",
           "remote": "github",
@@ -44,8 +44,8 @@
         "predictor_trait": {
           "branch": "python",
           "fallback_reason": null,
-          "line_end": 22,
-          "line_start": 22,
+          "line_end": 24,
+          "line_start": 24,
           "path": "src/aixi/model.rs",
           "permalink_commit": "7ed7fcde3a3d361cc897c8833931ae267c9b36eb",
           "remote": "github",
@@ -199,8 +199,8 @@
         "cli_usage": {
           "branch": "python",
           "fallback_reason": null,
-          "line_end": 3298,
-          "line_start": 3298,
+          "line_end": 3301,
+          "line_start": 3301,
           "path": "src/main.rs",
           "permalink_commit": "7ed7fcde3a3d361cc897c8833931ae267c9b36eb",
           "remote": "github",
@@ -251,8 +251,8 @@
         "agent_config": {
           "branch": "python",
           "fallback_reason": null,
-          "line_end": 20,
-          "line_start": 20,
+          "line_end": 24,
+          "line_start": 24,
           "path": "src/aixi/agent.rs",
           "permalink_commit": "7ed7fcde3a3d361cc897c8833931ae267c9b36eb",
           "remote": "github",

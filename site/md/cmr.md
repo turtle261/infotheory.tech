@@ -13,6 +13,8 @@ validation = { require_code_citations = false, require_bibliography_citations = 
 
 ## Overview
 
+THIS PAGE IS WIP -- SERVERS ARE NOT UP YET.
+
 Competitive Message Routing (CMR) is a decentralized protocol in which messages are routed through a peer-to-peer network using **compression distance** as the sole semantic signal. There are no topic labels, keyword indices, or neural embeddings. Instead, every router measures how well an incoming message compresses against its cached context from each neighbor, and forwards the message toward the peer whose context is most similar, as judged by a universal compressor.
 
 The core distance metric from Section 3.2 of the specification is:
