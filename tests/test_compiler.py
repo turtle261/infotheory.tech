@@ -78,11 +78,16 @@ def test_workspace_page_preserves_hosted_controls() -> None:
     assert 'option value="mamba"' in workspace_js
     assert "AIXI Runner" in workspace_js
     assert "Primitive Runner" in workspace_js
+    assert "Shared With Primitive Runner" in workspace_js
+    assert "Shared hosted mixture builder for both MC-AIXI and AIQI" in workspace_js
+    assert '"mc-aixi": ["fac-ctw", "ac-ctw", "rosa", "rwkv", "mamba", "mixture"]' in workspace_js
+    assert '"convex"' in workspace_js
     assert "AIXI Evaluation" not in workspace_js
     assert "CLI Runner" not in workspace_js
     assert 'data-tab="custom"' not in workspace_js
     assert 'id="custom-run"' not in workspace_js
     assert 'id="mixture-panel"' in workspace_js
+    assert 'id="aixi-mixture-panel"' in workspace_js
     assert 'class="mixture-expert-card mixture-expert"' in workspace_js
     assert 'id="result"' in workspace_js
     assert 'resultEl.textContent = String(code)' not in workspace_js
@@ -110,6 +115,7 @@ def test_browser_validation_script_is_present() -> None:
 
     assert script.exists()
     assert "RUN_BROWSER_TESTS=1" in content
+    assert 'mkdir -p "$TMPDIR"' in content
     assert "playwright install chromium" in content
     assert "pytest tests/test_browser_workspace.py" in content
 
@@ -162,6 +168,30 @@ def test_missing_embed_widget_raises_on_formal_page(tmp_path: pathlib.Path) -> N
     compiler = SiteCompiler(load_config(cfg_path))
     with pytest.raises(ValueError, match="Formal page validation failed"):
         compiler.compile(run_wasm_build=False, run_python_docs_build=False)
+
+
+def test_repo_root_relative_local_path_is_resolved_from_project_root(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    repo_root = tmp_path / "repo-root"
+    site_project = repo_root / "infotheory.tech"
+    cfg_path = site_project / "site" / "config.toml"
+    cfg_path.parent.mkdir(parents=True)
+
+    cfg_path.write_text(
+        "[site]\n"
+        "base_url = \"https://infotheory.tech\"\n"
+        "[site.code_repository]\n"
+        "local_path = \"..\"\n",
+        encoding="utf-8",
+    )
+
+    other_cwd = tmp_path / "elsewhere"
+    other_cwd.mkdir()
+    monkeypatch.chdir(other_cwd)
+
+    compiler = SiteCompiler(load_config(cfg_path))
+    assert compiler.repo_root == repo_root.resolve()
 
 
 def test_workspace_embed_is_not_wrapped_in_paragraph() -> None:

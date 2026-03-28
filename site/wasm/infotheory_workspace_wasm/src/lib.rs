@@ -38,22 +38,24 @@ pub struct OperationRequest {
     pub mixture_spec: Option<MixtureSpecRequest>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub struct MixtureSpecRequest {
     pub kind: String,
+    pub schedule: Option<String>,
     pub alpha: Option<f64>,
     pub decay: Option<f64>,
     pub experts: Vec<MixtureExpertRequest>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub struct MixtureExpertRequest {
     pub name: Option<String>,
     pub weight: Option<f64>,
     pub max_order: Option<i64>,
     pub backend: String,
+    pub mixture_spec: Option<MixtureSpecRequest>,
     pub method: Option<String>,
     pub depth: Option<usize>,
     pub memory_mb: Option<usize>,
@@ -147,17 +149,22 @@ pub(crate) fn hosted_mamba_method(raw: Option<&str>) -> Result<String, String> {
 }
 
 fn parse_mixture_kind(kind: &str) -> Result<infotheory::MixtureKind, String> {
-    match kind.trim().to_ascii_lowercase().as_str() {
-        "bayes" | "bayes-mix" | "bayes_mix" => Ok(infotheory::MixtureKind::Bayes),
-        "fading" | "fading-bayes" | "fading_bayes" => Ok(infotheory::MixtureKind::FadingBayes),
-        "switch" | "switching" | "switch-mix" | "switch_mix" => Ok(infotheory::MixtureKind::Switching),
-        "mdl" | "selector" | "mdr" => Ok(infotheory::MixtureKind::Mdl),
-        "neural" | "mix" | "mixture" => Ok(infotheory::MixtureKind::Neural),
-        other => Err(format!("unknown mixture kind '{other}'")),
-    }
+    infotheory::parse_mixture_kind_name(kind)
 }
 
-fn parse_mixture_expert_backend(expert: &MixtureExpertRequest) -> Result<infotheory::RateBackend, String> {
+fn parse_mixture_schedule(
+    schedule: &str,
+) -> Result<infotheory::MixtureScheduleMode, String> {
+    infotheory::parse_mixture_schedule_name(schedule)
+}
+
+fn parse_mixture_expert_backend(
+    expert: &MixtureExpertRequest,
+    depth: usize,
+) -> Result<infotheory::RateBackend, String> {
+    if depth == 0 {
+        return Err("mixture spec nesting too deep".to_string());
+    }
     let backend = expert.backend.trim().to_ascii_lowercase();
     match backend.as_str() {
         RATE_BACKEND_ROSA => Ok(infotheory::RateBackend::RosaPlus),
@@ -206,26 +213,43 @@ fn parse_mixture_expert_backend(expert: &MixtureExpertRequest) -> Result<infothe
             let method = hosted_mamba_method(expert.method.as_deref())?;
             Ok(infotheory::RateBackend::MambaMethod { method })
         }
-        RATE_BACKEND_MIXTURE => Err("mixture experts cannot recursively use the 'mixture' backend".to_string()),
+        RATE_BACKEND_MIXTURE => {
+            let nested = expert
+                .mixture_spec
+                .as_ref()
+                .ok_or_else(|| "mixture experts require nested 'mixture_spec'".to_string())?;
+            Ok(infotheory::RateBackend::Mixture {
+                spec: Arc::new(parse_mixture_spec_request_with_depth(nested, depth - 1)?),
+            })
+        }
         other => Err(format!("unsupported mixture expert backend '{other}'")),
     }
 }
 
-fn parse_mixture_spec(req: &OperationRequest) -> Result<infotheory::MixtureSpec, String> {
-    let raw = req
-        .mixture_spec
-        .as_ref()
-        .ok_or_else(|| "rate backend 'mixture' requires 'mixture_spec' in request".to_string())?;
+pub(crate) fn parse_mixture_spec_request(
+    raw: &MixtureSpecRequest,
+) -> Result<infotheory::MixtureSpec, String> {
+    parse_mixture_spec_request_with_depth(raw, infotheory::MAX_MIXTURE_NESTING)
+}
 
-    if raw.experts.is_empty() {
-        return Err("mixture spec must include at least one expert".to_string());
+fn parse_mixture_spec_request_with_depth(
+    raw: &MixtureSpecRequest,
+    depth: usize,
+) -> Result<infotheory::MixtureSpec, String> {
+    if depth == 0 {
+        return Err("mixture spec nesting too deep".to_string());
     }
-
     let kind = parse_mixture_kind(&raw.kind)?;
+    let schedule = raw
+        .schedule
+        .as_deref()
+        .map(parse_mixture_schedule)
+        .transpose()?
+        .unwrap_or(infotheory::MixtureScheduleMode::Default);
     let mut experts = Vec::with_capacity(raw.experts.len());
 
     for (index, expert) in raw.experts.iter().enumerate() {
-        let backend = parse_mixture_expert_backend(expert)?;
+        let backend = parse_mixture_expert_backend(expert, depth)?;
         let max_order = if matches!(backend, infotheory::RateBackend::RosaPlus) {
             expert.max_order.unwrap_or(8)
         } else {
@@ -246,25 +270,25 @@ fn parse_mixture_spec(req: &OperationRequest) -> Result<infotheory::MixtureSpec,
         });
     }
 
-    let mut spec = infotheory::MixtureSpec::new(kind, experts);
+    let mut spec = infotheory::MixtureSpec::new(kind, experts).with_schedule(schedule);
 
     if let Some(alpha) = raw.alpha {
-        if !alpha.is_finite() || alpha <= 0.0 || alpha >= 1.0 {
-            return Err("mixture alpha must be in (0, 1)".to_string());
-        }
         spec = spec.with_alpha(alpha);
     }
     if let Some(decay) = raw.decay {
-        if !decay.is_finite() || decay <= 0.0 || decay >= 1.0 {
-            return Err("mixture decay must be in (0, 1)".to_string());
-        }
         spec = spec.with_decay(decay);
     }
-    if matches!(kind, infotheory::MixtureKind::FadingBayes) && spec.decay.is_none() {
-        return Err("fading Bayes mixture requires 'decay'".to_string());
-    }
+    spec.validate()?;
 
     Ok(spec)
+}
+
+fn parse_mixture_spec(req: &OperationRequest) -> Result<infotheory::MixtureSpec, String> {
+    let raw = req
+        .mixture_spec
+        .as_ref()
+        .ok_or_else(|| "rate backend 'mixture' requires 'mixture_spec' in request".to_string())?;
+    parse_mixture_spec_request(raw)
 }
 
 fn parse_rate_backend(req: &OperationRequest) -> Result<infotheory::RateBackend, String> {
@@ -417,6 +441,7 @@ mod tests {
         req.rate_backend = Some(RATE_BACKEND_MIXTURE.to_string());
         req.mixture_spec = Some(MixtureSpecRequest {
             kind: "bayes".to_string(),
+            schedule: None,
             alpha: Some(0.01),
             decay: None,
             experts: vec![MixtureExpertRequest {
@@ -424,6 +449,7 @@ mod tests {
                 weight: Some(1.0),
                 max_order: Some(8),
                 backend: RATE_BACKEND_ROSA.to_string(),
+                mixture_spec: None,
                 method: None,
                 depth: None,
                 memory_mb: None,
@@ -441,6 +467,66 @@ mod tests {
         match parsed {
             infotheory::RateBackend::Mixture { .. } => {}
             _ => panic!("expected mixture backend"),
+        }
+    }
+
+    fn nested_spec(depth: usize) -> MixtureSpecRequest {
+        if depth == 0 {
+            return MixtureSpecRequest {
+                kind: "bayes".to_string(),
+                schedule: None,
+                alpha: Some(0.01),
+                decay: None,
+                experts: vec![MixtureExpertRequest {
+                    name: Some("leaf".to_string()),
+                    weight: Some(1.0),
+                    max_order: Some(8),
+                    backend: RATE_BACKEND_ROSA.to_string(),
+                    mixture_spec: None,
+                    method: None,
+                    depth: None,
+                    memory_mb: None,
+                    hash_bits: None,
+                    min_len: None,
+                    max_len: None,
+                    gap_min: None,
+                    gap_max: None,
+                    base_mix: None,
+                    confidence_scale: None,
+                }],
+            };
+        }
+        MixtureSpecRequest {
+            kind: "switching".to_string(),
+            schedule: Some("theorem".to_string()),
+            alpha: None,
+            decay: None,
+            experts: vec![MixtureExpertRequest {
+                name: Some(format!("nested_{depth}")),
+                weight: Some(1.0),
+                max_order: None,
+                backend: RATE_BACKEND_MIXTURE.to_string(),
+                mixture_spec: Some(nested_spec(depth - 1)),
+                method: None,
+                depth: None,
+                memory_mb: None,
+                hash_bits: None,
+                min_len: None,
+                max_len: None,
+                gap_min: None,
+                gap_max: None,
+                base_mix: None,
+                confidence_scale: None,
+            }],
+        }
+    }
+
+    #[test]
+    fn mixture_parser_rejects_excessive_nesting_depth() {
+        let raw = nested_spec(infotheory::MAX_MIXTURE_NESTING + 1);
+        match parse_mixture_spec_request(&raw) {
+            Ok(_) => panic!("depth overflow should fail"),
+            Err(err) => assert!(err.contains("nesting too deep")),
         }
     }
 

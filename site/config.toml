@@ -3,7 +3,7 @@ name = "InfoTheory"
 base_url = "https://infotheory.tech"
 brand_mark = "InfoTheory"
 brand_sub = "Practical Information Theory, AIT, and Universal-AI Tooling"
-sidebar_note = "Formal pages on this site are being updated toward live-code and literature-backed documentation."
+sidebar_note = "This site will continue to be updated with examples and improved demos!"
 spdx_license = "ISC OR Apache-2.0"
 copyright = "Copyright (c) 2026 Noah Cashin <noahc959@icloud.com>"
 

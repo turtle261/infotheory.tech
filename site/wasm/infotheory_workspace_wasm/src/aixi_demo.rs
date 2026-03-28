@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::sync::Arc;
 
 const EXPLORATION_SALT: u64 = 0x4558_504C_4F52_455F;
 
@@ -44,6 +45,7 @@ pub struct AixiDemoStartRequest {
     pub coin_flip_probability: Option<f64>,
     pub rosa_max_order: Option<i64>,
     pub model_method: Option<String>,
+    pub mixture_spec: Option<crate::MixtureSpecRequest>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -137,11 +139,12 @@ impl DemoPhase {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 struct DemoNormalizedConfig {
     planner: DemoPlannerKind,
     environment: DemoEnvironmentKind,
     algorithm: String,
+    rate_backend: Option<RateBackend>,
     ct_depth: usize,
     agent_horizon: usize,
     num_simulations: usize,
@@ -163,6 +166,9 @@ struct DemoNormalizedConfig {
     coin_flip_probability: f64,
     rosa_max_order: Option<i64>,
     model_method: Option<String>,
+    mixture_kind: Option<String>,
+    mixture_schedule: Option<String>,
+    mixture_expert_count: Option<usize>,
     observation_bits: usize,
     observation_stream_len: usize,
     reward_bits: usize,
@@ -216,6 +222,9 @@ struct DemoResolvedConfigResponse {
     coin_flip_probability: Option<f64>,
     rosa_max_order: Option<i64>,
     model_method: Option<String>,
+    mixture_kind: Option<String>,
+    mixture_schedule: Option<String>,
+    mixture_expert_count: Option<usize>,
     agent_horizon: Option<usize>,
     num_simulations: Option<usize>,
     exploration_exploitation_ratio: Option<f64>,
@@ -422,10 +431,39 @@ impl DemoNormalizedConfig {
         let planner = parse_planner(req.planner.as_deref())?;
         let environment = parse_environment(req.environment.as_deref())?;
         let algorithm = normalize_algorithm(req.algorithm.as_deref())?;
+        let parsed_mixture = req
+            .mixture_spec
+            .as_ref()
+            .map(crate::parse_mixture_spec_request)
+            .transpose()?;
         let model_method = match algorithm.as_str() {
             "rwkv" => Some(crate::hosted_rwkv_method(req.model_method.as_deref())?),
             "mamba" => Some(crate::hosted_mamba_method(req.model_method.as_deref())?),
             _ => None,
+        };
+        let (rate_backend, mixture_kind, mixture_schedule, mixture_expert_count) = if algorithm == "mixture" {
+            let spec = parsed_mixture.ok_or_else(|| {
+                "algorithm 'mixture' requires 'mixture_spec' in the start request".to_string()
+            })?;
+            let kind = mixture_kind_name(spec.kind).to_string();
+            let schedule = mixture_schedule_name(spec.schedule).to_string();
+            let expert_count = spec.experts.len();
+            (
+                Some(RateBackend::Mixture {
+                    spec: Arc::new(spec),
+                }),
+                Some(kind),
+                Some(schedule),
+                Some(expert_count),
+            )
+        } else {
+            if parsed_mixture.is_some() {
+                return Err(
+                    "mixture_spec is only supported when algorithm is set to 'mixture'"
+                        .to_string(),
+                );
+            }
+            (None, None, None, None)
         };
         let coin_flip_probability = req.coin_flip_probability.unwrap_or(0.9);
         if !(0.0 < coin_flip_probability && coin_flip_probability < 1.0) {
@@ -503,6 +541,7 @@ impl DemoNormalizedConfig {
             planner,
             environment,
             algorithm,
+            rate_backend,
             ct_depth,
             agent_horizon: req.agent_horizon.unwrap_or(match environment {
                 DemoEnvironmentKind::TicTacToe => 2,
@@ -562,6 +601,9 @@ impl DemoNormalizedConfig {
             coin_flip_probability,
             rosa_max_order: req.rosa_max_order.or(Some(20)),
             model_method,
+            mixture_kind,
+            mixture_schedule,
+            mixture_expert_count,
             observation_bits,
             observation_stream_len,
             reward_bits,
@@ -656,6 +698,9 @@ impl DemoNormalizedConfig {
                 None
             },
             model_method: self.model_method.clone(),
+            mixture_kind: self.mixture_kind.clone(),
+            mixture_schedule: self.mixture_schedule.clone(),
+            mixture_expert_count: self.mixture_expert_count,
             agent_horizon: if self.planner == DemoPlannerKind::McAixi {
                 Some(self.agent_horizon)
             } else {
@@ -729,6 +774,8 @@ impl McAixiSession {
             max_reward: config.max_reward,
             reward_offset: config.reward_offset,
             random_seed: config.planner_seed,
+            rate_backend: config.rate_backend.clone(),
+            rate_backend_max_order: config.rosa_max_order.unwrap_or(20),
             rwkv_model_path: None,
             rwkv_method: if config.algorithm == "rwkv" {
                 config.model_method.clone()
@@ -744,7 +791,7 @@ impl McAixiSession {
             rosa_max_order: config.rosa_max_order,
             zpaq_method: None,
         };
-        let agent = Agent::new(agent_config);
+        let agent = Agent::try_new(agent_config)?;
         let explore_rng = if let Some(seed) = config.planner_seed {
             RandomGenerator::from_seed(seed).fork_with(EXPLORATION_SALT)
         } else {
@@ -1232,13 +1279,17 @@ fn normalize_algorithm(raw: Option<&str>) -> Result<String, String> {
         "rosa" | "rosa+" | "rosaplus" => Ok("rosa".to_string()),
         "rwkv" | "rwkv7" => Ok("rwkv".to_string()),
         "mamba" | "mamba1" => Ok("mamba".to_string()),
+        "mixture" | "mix" => Ok("mixture".to_string()),
         other => Err(format!(
-            "unsupported algorithm '{other}'. Supported values: fac-ctw, ac-ctw, rosa, rwkv, mamba"
+            "unsupported algorithm '{other}'. Supported values: fac-ctw, ac-ctw, rosa, rwkv, mamba, mixture"
         )),
     }
 }
 
 fn aiqi_rate_backend(config: &DemoNormalizedConfig) -> Result<Option<RateBackend>, String> {
+    if let Some(rate_backend) = config.rate_backend.clone() {
+        return Ok(Some(rate_backend));
+    }
     match config.algorithm.as_str() {
         "rwkv" => Ok(Some(RateBackend::Rwkv7Method {
             method: config
@@ -1253,6 +1304,24 @@ fn aiqi_rate_backend(config: &DemoNormalizedConfig) -> Result<Option<RateBackend
                 .ok_or_else(|| "missing mamba model method".to_string())?,
         })),
         _ => Ok(None),
+    }
+}
+
+fn mixture_kind_name(kind: infotheory::MixtureKind) -> &'static str {
+    match kind {
+        infotheory::MixtureKind::Bayes => "bayes",
+        infotheory::MixtureKind::FadingBayes => "fading-bayes",
+        infotheory::MixtureKind::Switching => "switching",
+        infotheory::MixtureKind::Convex => "convex",
+        infotheory::MixtureKind::Mdl => "mdl",
+        infotheory::MixtureKind::Neural => "neural",
+    }
+}
+
+fn mixture_schedule_name(schedule: infotheory::MixtureScheduleMode) -> &'static str {
+    match schedule {
+        infotheory::MixtureScheduleMode::Default => "default",
+        infotheory::MixtureScheduleMode::Theorem => "theorem",
     }
 }
 
@@ -1531,7 +1600,7 @@ mod tests {
 
     #[test]
     fn invalid_aiqi_discount_is_rejected() {
-        let err = DemoNormalizedConfig::from_request(AixiDemoStartRequest {
+        let err = match DemoNormalizedConfig::from_request(AixiDemoStartRequest {
             planner: Some("aiqi".to_string()),
             environment: Some("coin-flip".to_string()),
             algorithm: None,
@@ -1556,8 +1625,11 @@ mod tests {
             coin_flip_probability: None,
             rosa_max_order: None,
             model_method: None,
-        })
-        .expect_err("AIQI discount_gamma=1 should fail");
+            mixture_spec: None,
+        }) {
+            Ok(_) => panic!("AIQI discount_gamma=1 should fail"),
+            Err(err) => err,
+        };
 
         assert!(err.contains("AIQI requires discount_gamma"));
     }

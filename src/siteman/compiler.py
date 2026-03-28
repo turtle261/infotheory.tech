@@ -73,7 +73,10 @@ class SiteCompiler:
         self.validation_defaults = config.get("validation", {}).get("defaults", {})
 
         repo_cfg = self.site_cfg.get("code_repository", {})
-        self.repo_root = pathlib.Path(repo_cfg.get("local_path", self.project_root)).resolve()
+        repo_root = pathlib.Path(repo_cfg.get("local_path", self.project_root))
+        if not repo_root.is_absolute():
+            repo_root = self.project_root / repo_root
+        self.repo_root = repo_root.resolve()
         self.citation_manifest_path = self.site_dir / "citation_state.json"
 
     def _load_pages(self) -> list[Page]:

@@ -206,6 +206,33 @@ const WORKSPACE_SHELL_HTML = `
         </label>
       </div>
 
+      <div id="aixi-mixture-panel" class="mixture-panel aixi-mixture-panel hidden" data-mixture-surface="aixi">
+        <div class="aixi-mixture-ribbon">Shared With Primitive Runner</div>
+        <div class="mixture-header">
+          <div>
+            <div class="label">Hosted mixture builder</div>
+            <div class="hint">
+              Use the same mixture editor from the Primitive Runner here. In the browser AIXI lab,
+              mixtures are exposed through the shared hosted rate-backend path for both MC-AIXI and AIQI.
+              Switching and convex can use either the default exposed schedule or the theorem
+              schedule from On Ensemble Techniques for AIXI Approximation directly; fading,
+              neural, and MDL remain extensions.
+            </div>
+          </div>
+          <div class="actions">
+            <button type="button" data-mixture-reset>Reset</button>
+          </div>
+        </div>
+        <div class="mixture-editor" data-mixture-editor></div>
+        <details class="mixture-json">
+          <summary>View mixture JSON</summary>
+          <pre data-mixture-json></pre>
+          <div class="actions">
+            <button type="button" data-mixture-copy-json>Copy JSON</button>
+          </div>
+        </details>
+      </div>
+
       <div class="aixi-callouts">
         <div class="aixi-callout" id="aixi-planner-note"></div>
         <div class="aixi-callout" id="aixi-environment-note"></div>
@@ -333,25 +360,28 @@ const WORKSPACE_SHELL_HTML = `
         use <code>method</code> as depth; PPMD uses <code>method</code> as order; RWKV and
         Mamba use <code>method</code> as a hosted cfg string; mixture is configured below.
       </p>
-      <div id="mixture-panel" class="mixture-panel hidden">
+      <div id="mixture-panel" class="mixture-panel hidden" data-mixture-surface="cli">
         <div class="mixture-header">
           <div>
             <div class="label">Mixture builder</div>
             <div class="hint">
-              Build Bayes, fading Bayes, switching, or MDL mixtures visually. The CLI runner
-              generates a temporary JSON spec when you run.
+              Build Bayes, fading Bayes, switching, convex, neural, or MDL mixtures visually. Switching
+              and convex can use either the default exposed schedule or the theorem schedule from
+              On Ensemble Techniques for AIXI Approximation directly; fading, neural, and MDL stay
+              available as extensions.
+              The CLI runner generates a temporary JSON spec when you run.
             </div>
           </div>
           <div class="actions">
-            <button type="button" id="mixture-reset">Reset</button>
+            <button type="button" data-mixture-reset>Reset</button>
           </div>
         </div>
-        <div id="mixture-editor" class="mixture-editor"></div>
+        <div class="mixture-editor" data-mixture-editor></div>
         <details class="mixture-json">
           <summary>View mixture JSON</summary>
-          <pre id="mixture-json"></pre>
+          <pre data-mixture-json></pre>
           <div class="actions">
-            <button type="button" id="mixture-copy-json">Copy JSON</button>
+            <button type="button" data-mixture-copy-json>Copy JSON</button>
           </div>
         </details>
       </div>
@@ -523,7 +553,8 @@ const aixiUi = {
 
 const MAX_BYTES = 10 * 1024 * 1024;
 
-const MIXTURE_KINDS = ["bayes", "fading-bayes", "switching", "mdl"];
+const MIXTURE_KINDS = ["bayes", "fading-bayes", "switching", "convex", "neural", "mdl"];
+const MIXTURE_SCHEDULES = ["default", "theorem"];
 const HOSTED_RATE_BACKENDS = ["rosaplus", "ctw", "fac-ctw", "match", "sparse-match", "ppmd", "rwkv7", "mamba", "mixture"];
 const HOSTED_NCD_BACKENDS = ["rate-ac", "rwkv7", "mamba"];
 const MIXTURE_EXPERT_BACKENDS = HOSTED_RATE_BACKENDS.filter((backend) => backend !== "mixture");
@@ -531,6 +562,42 @@ const DEFAULT_HOSTED_RWKV_METHOD =
   "cfg:hidden=64,layers=1,intermediate=128,decay_rank=8,a_rank=8,v_rank=8,g_rank=16,seed=7,train=none,lr=0.0,stride=1";
 const DEFAULT_HOSTED_MAMBA_METHOD =
   "cfg:hidden=64,layers=1,intermediate=128,state=8,conv=3,dt_rank=4,seed=7,train=none,lr=0.0,stride=1";
+
+function mixtureAlphaLabel(kind) {
+  if (kind === "switching") return "switch rate";
+  if (kind === "convex") return "step size scale";
+  if (kind === "neural") return "learning rate";
+  return "mixture alpha";
+}
+
+function mixtureSupportsSchedule(kind) {
+  return kind === "switching" || kind === "convex";
+}
+
+function mixtureScheduleDescription(kind, schedule) {
+  if (!mixtureSupportsSchedule(kind)) return "";
+  if (kind === "switching" && schedule === "theorem") {
+    return "paper schedule alpha_t = 1 / t";
+  }
+  if (kind === "convex" && schedule === "theorem") {
+    return "paper schedule eta_t = epsilon * ln(2) / sqrt(t)";
+  }
+  if (kind === "switching") {
+    return "constant switch rate alpha";
+  }
+  return "step size alpha / sqrt(t)";
+}
+
+function mixtureAlphaStep(kind) {
+  return kind === "convex" ? "0.01" : "0.001";
+}
+
+function mixtureAlphaInputAttributes(kind) {
+  if (kind === "convex") {
+    return `min="0.000001" step="${mixtureAlphaStep(kind)}"`;
+  }
+  return `min="0.000001" max="0.999999" step="${mixtureAlphaStep(kind)}"`;
+}
 
 function normalizeRateBackendName(value) {
   const raw = String(value || "").trim().toLowerCase();
@@ -649,6 +716,7 @@ function cloneMixtureState(state) {
 
 const defaultMixtureState = {
   kind: "bayes",
+  schedule: "default",
   alpha: 0.01,
   decay: 0.995,
   experts: [defaultMixtureExpert(0), defaultMixtureExpert(1)],
@@ -663,6 +731,9 @@ function isMixtureBackendSelected() {
 function ensureMixtureStateShape() {
   if (!MIXTURE_KINDS.includes(mixtureState.kind)) {
     mixtureState.kind = "bayes";
+  }
+  if (!MIXTURE_SCHEDULES.includes(mixtureState.schedule)) {
+    mixtureState.schedule = "default";
   }
 
   if (mixtureState.alpha === undefined || mixtureState.alpha === null || mixtureState.alpha === "") {
@@ -722,6 +793,12 @@ function mixtureBackendOptionMarkup(selected) {
     .join("");
 }
 
+function mixtureScheduleOptionMarkup(selected) {
+  return MIXTURE_SCHEDULES
+    .map((schedule) => `<option value="${schedule}"${schedule === selected ? " selected" : ""}>${schedule}</option>`)
+    .join("");
+}
+
 function expertNeedsDepth(backend) {
   return backend === "ctw" || backend === "fac-ctw" || backend === "ppmd";
 }
@@ -738,8 +815,9 @@ function expertUsesMethodSpec(backend) {
   return backend === "rwkv7" || backend === "mamba";
 }
 
-function renderMixtureExpertCard(expert, index, canRemove) {
+function renderMixtureExpertCard(expert, index, canRemove, idPrefix) {
   const backend = normalizeRateBackendName(expert.backend) || "rosaplus";
+  const idBase = `${idPrefix}-mx-${index}`;
 
   return `
     <article class="mixture-expert-card mixture-expert" data-mixture-index="${index}">
@@ -749,37 +827,37 @@ function renderMixtureExpertCard(expert, index, canRemove) {
       </header>
       <div class="mixture-expert-grid">
         <div class="mixture-field">
-          <label for="mx-name-${index}">expert name</label>
-          <input id="mx-name-${index}" class="mx-name" type="text" placeholder="optional" value="${escapeHtmlAttr(expert.name)}" />
+          <label for="${idBase}-name">expert name</label>
+          <input id="${idBase}-name" class="mx-name" type="text" placeholder="optional" value="${escapeHtmlAttr(expert.name)}" />
         </div>
         <div class="mixture-field">
-          <label for="mx-backend-${index}">expert type</label>
-          <select id="mx-backend-${index}" class="mx-backend">${mixtureBackendOptionMarkup(backend)}</select>
+          <label for="${idBase}-backend">expert type</label>
+          <select id="${idBase}-backend" class="mx-backend">${mixtureBackendOptionMarkup(backend)}</select>
         </div>
         <div class="mixture-field">
-          <label for="mx-log-prior-${index}">log prior</label>
-          <input id="mx-log-prior-${index}" class="mx-log-prior" type="number" step="0.5" value="${escapeHtmlAttr(expert.logPrior)}" />
+          <label for="${idBase}-log-prior">log prior</label>
+          <input id="${idBase}-log-prior" class="mx-log-prior" type="number" step="0.5" value="${escapeHtmlAttr(expert.logPrior)}" />
         </div>
         ${expertUsesMaxOrder(backend) ? `
         <div class="mixture-field">
-          <label for="mx-max-order-${index}">max_order</label>
-          <input id="mx-max-order-${index}" class="mx-max-order" type="number" min="0" step="1" value="${escapeHtmlAttr(expert.maxOrder)}" />
+          <label for="${idBase}-max-order">max_order</label>
+          <input id="${idBase}-max-order" class="mx-max-order" type="number" min="0" step="1" value="${escapeHtmlAttr(expert.maxOrder)}" />
         </div>` : ""}
         ${expertNeedsDepth(backend) ? `
         <div class="mixture-field">
-          <label for="mx-depth-${index}">${backend === "ppmd" ? "order" : "depth"}</label>
-          <input id="mx-depth-${index}" class="mx-depth" type="number" min="1" step="1" value="${escapeHtmlAttr(expert.depth)}" />
+          <label for="${idBase}-depth">${backend === "ppmd" ? "order" : "depth"}</label>
+          <input id="${idBase}-depth" class="mx-depth" type="number" min="1" step="1" value="${escapeHtmlAttr(expert.depth)}" />
         </div>` : ""}
         ${backend === "ppmd" ? `
         <div class="mixture-field">
-          <label for="mx-memory-${index}">memory_mb</label>
-          <input id="mx-memory-${index}" class="mx-memory" type="number" min="1" step="1" value="${escapeHtmlAttr(expert.memoryMb)}" />
+          <label for="${idBase}-memory">memory_mb</label>
+          <input id="${idBase}-memory" class="mx-memory" type="number" min="1" step="1" value="${escapeHtmlAttr(expert.memoryMb)}" />
         </div>` : ""}
         ${expertUsesMethodSpec(backend) ? `
         <div class="mixture-field mixture-field-wide">
-          <label for="mx-method-${index}">method spec</label>
+          <label for="${idBase}-method">method spec</label>
           <input
-            id="mx-method-${index}"
+            id="${idBase}-method"
             class="mx-method"
             type="text"
             placeholder="${backend === "rwkv7" ? "cfg:hidden=64,..." : "cfg:hidden=64,state=8,..."}"
@@ -790,33 +868,33 @@ function renderMixtureExpertCard(expert, index, canRemove) {
         ${expertUsesMatchParams(backend) ? `
       <div class="mixture-expert-grid mixture-match-grid">
         <div class="mixture-field">
-          <label for="mx-hash-${index}">hash_bits</label>
-          <input id="mx-hash-${index}" class="mx-hash" type="number" min="1" step="1" value="${escapeHtmlAttr(expert.hashBits)}" />
+          <label for="${idBase}-hash">hash_bits</label>
+          <input id="${idBase}-hash" class="mx-hash" type="number" min="1" step="1" value="${escapeHtmlAttr(expert.hashBits)}" />
         </div>
         <div class="mixture-field">
-          <label for="mx-min-len-${index}">min_len</label>
-          <input id="mx-min-len-${index}" class="mx-min-len" type="number" min="1" step="1" value="${escapeHtmlAttr(expert.minLen)}" />
+          <label for="${idBase}-min-len">min_len</label>
+          <input id="${idBase}-min-len" class="mx-min-len" type="number" min="1" step="1" value="${escapeHtmlAttr(expert.minLen)}" />
         </div>
         <div class="mixture-field">
-          <label for="mx-max-len-${index}">max_len</label>
-          <input id="mx-max-len-${index}" class="mx-max-len" type="number" min="1" step="1" value="${escapeHtmlAttr(expert.maxLen)}" />
+          <label for="${idBase}-max-len">max_len</label>
+          <input id="${idBase}-max-len" class="mx-max-len" type="number" min="1" step="1" value="${escapeHtmlAttr(expert.maxLen)}" />
         </div>
         <div class="mixture-field">
-          <label for="mx-base-mix-${index}">base_mix</label>
-          <input id="mx-base-mix-${index}" class="mx-base-mix" type="number" min="0.000001" max="0.999999" step="0.001" value="${escapeHtmlAttr(expert.baseMix)}" />
+          <label for="${idBase}-base-mix">base_mix</label>
+          <input id="${idBase}-base-mix" class="mx-base-mix" type="number" min="0.000001" max="0.999999" step="0.001" value="${escapeHtmlAttr(expert.baseMix)}" />
         </div>
         <div class="mixture-field">
-          <label for="mx-confidence-${index}">confidence_scale</label>
-          <input id="mx-confidence-${index}" class="mx-confidence" type="number" min="0.000001" step="0.1" value="${escapeHtmlAttr(expert.confidenceScale)}" />
+          <label for="${idBase}-confidence">confidence_scale</label>
+          <input id="${idBase}-confidence" class="mx-confidence" type="number" min="0.000001" step="0.1" value="${escapeHtmlAttr(expert.confidenceScale)}" />
         </div>
         ${backend === "sparse-match" ? `
         <div class="mixture-field">
-          <label for="mx-gap-min-${index}">gap_min</label>
-          <input id="mx-gap-min-${index}" class="mx-gap-min" type="number" min="0" step="1" value="${escapeHtmlAttr(expert.gapMin)}" />
+          <label for="${idBase}-gap-min">gap_min</label>
+          <input id="${idBase}-gap-min" class="mx-gap-min" type="number" min="0" step="1" value="${escapeHtmlAttr(expert.gapMin)}" />
         </div>
         <div class="mixture-field">
-          <label for="mx-gap-max-${index}">gap_max</label>
-          <input id="mx-gap-max-${index}" class="mx-gap-max" type="number" min="0" step="1" value="${escapeHtmlAttr(expert.gapMax)}" />
+          <label for="${idBase}-gap-max">gap_max</label>
+          <input id="${idBase}-gap-max" class="mx-gap-max" type="number" min="0" step="1" value="${escapeHtmlAttr(expert.gapMax)}" />
         </div>` : ""}
       </div>
       ` : ""}
@@ -827,22 +905,21 @@ function renderMixtureExpertCard(expert, index, canRemove) {
 function mixtureSpecForWasm() {
   // Do NOT call ensureMixtureStateShape() here — it replaces mixtureState.experts
   // with new objects, invalidating the `expert` references captured in event handlers.
-  // ensureMixtureStateShape() is only called inside renderMixtureEditor(), which also
+  // ensureMixtureStateShape() is only called inside renderMixturePanels(), which also
   // re-captures fresh references for all event listeners.
   const kind = mixtureState.kind || "bayes";
   if (!MIXTURE_KINDS.includes(kind)) {
     throw new Error(`Unsupported mixture kind '${kind}'.`);
   }
-
-  const rawAlpha = mixtureState.alpha;
-  const alpha = parseUnitInterval(rawAlpha ?? 0.01, "Mixture alpha");
+  const schedule = mixtureSupportsSchedule(kind)
+    ? (MIXTURE_SCHEDULES.includes(mixtureState.schedule) ? mixtureState.schedule : "default")
+    : "default";
   const experts = (mixtureState.experts || []);
   if (experts.length === 0) {
     throw new Error("Mixture must have at least one expert.");
   }
   const spec = {
     kind,
-    alpha,
     experts: experts.map((expert, index) => {
       const backend = normalizeRateBackendName(expert?.backend) || "rosaplus";
       const expertLabel = `Expert ${index + 1}`;
@@ -909,6 +986,19 @@ function mixtureSpecForWasm() {
     }),
   };
 
+  if (mixtureSupportsSchedule(kind)) {
+    spec.schedule = schedule;
+  }
+
+  if (!(mixtureSupportsSchedule(kind) && schedule === "theorem")) {
+    const rawAlpha = mixtureState.alpha;
+    spec.alpha = kind === "convex"
+      ? parsePositiveNumber(rawAlpha ?? 0.01, "Mixture step size scale")
+      : kind === "switching"
+        ? parseUnitInterval(rawAlpha ?? 0.01, "Mixture switch rate")
+        : parseUnitInterval(rawAlpha ?? 0.01, "Mixture alpha");
+  }
+
   if (kind === "fading-bayes") {
     spec.decay = parseUnitInterval(mixtureState.decay ?? 0.995, "Mixture decay");
   }
@@ -916,8 +1006,13 @@ function mixtureSpecForWasm() {
   return spec;
 }
 
-function updateMixtureJsonPreview() {
-  const preview = document.getElementById("mixture-json");
+function isAixiMixtureSelected() {
+  const { algorithm } = getAixiSelectionIds();
+  return algorithm === "mixture";
+}
+
+function updateMixtureJsonPreviewForPanel(panel) {
+  const preview = panel?.querySelector("[data-mixture-json]");
   if (!preview) return;
   try {
     preview.textContent = JSON.stringify(mixtureSpecForWasm(), null, 2);
@@ -926,12 +1021,17 @@ function updateMixtureJsonPreview() {
   }
 }
 
-function renderMixtureEditor() {
-  const panel = document.getElementById("mixture-panel");
-  const editor = document.getElementById("mixture-editor");
+function updateMixtureJsonPreviews() {
+  document.querySelectorAll("[data-mixture-surface]").forEach((panel) => {
+    updateMixtureJsonPreviewForPanel(panel);
+  });
+}
+
+function renderMixturePanel(panelId, visible) {
+  const panel = document.getElementById(panelId);
+  const editor = panel?.querySelector("[data-mixture-editor]");
   if (!panel || !editor) return;
 
-  const visible = isMixtureBackendSelected();
   panel.classList.toggle("hidden", !visible);
   if (!visible) {
     return;
@@ -942,49 +1042,71 @@ function renderMixtureEditor() {
   editor.innerHTML = `
     <div class="mixture-config-grid">
       <div class="mixture-field">
-        <label for="mixture-kind">mixture kind</label>
-        <select id="mixture-kind">${mixtureKindOptionMarkup(mixtureState.kind)}</select>
+        <label>mixture kind</label>
+        <select class="mixture-kind-select">${mixtureKindOptionMarkup(mixtureState.kind)}</select>
       </div>
+      ${mixtureSupportsSchedule(mixtureState.kind) ? `
       <div class="mixture-field">
-        <label for="mixture-alpha">switch alpha</label>
-        <input id="mixture-alpha" type="number" min="0.000001" max="0.999999" step="0.001" value="${escapeHtmlAttr(mixtureState.alpha)}" />
-      </div>
+        <label>schedule</label>
+        <select class="mixture-schedule-select">${mixtureScheduleOptionMarkup(mixtureState.schedule || "default")}</select>
+      </div>` : ""}
+      ${mixtureSupportsSchedule(mixtureState.kind) && (mixtureState.schedule || "default") === "theorem" ? `
+      <div class="mixture-field">
+        <label>schedule formula</label>
+        <div class="hint">${escapeHtmlText(mixtureScheduleDescription(mixtureState.kind, mixtureState.schedule || "default"))}</div>
+      </div>` : `
+      <div class="mixture-field">
+        <label>${escapeHtmlText(mixtureAlphaLabel(mixtureState.kind))}</label>
+        <input class="mixture-alpha-input" type="number" ${mixtureAlphaInputAttributes(mixtureState.kind)} value="${escapeHtmlAttr(mixtureState.alpha)}" />
+      </div>`}
       ${mixtureState.kind === "fading-bayes" ? `
       <div class="mixture-field">
-        <label for="mixture-decay">fading decay</label>
-        <input id="mixture-decay" type="number" min="0.000001" max="0.999999" step="0.001" value="${escapeHtmlAttr(mixtureState.decay)}" />
+        <label>fading decay</label>
+        <input class="mixture-decay-input" type="number" min="0.000001" max="0.999999" step="0.001" value="${escapeHtmlAttr(mixtureState.decay)}" />
       </div>` : ""}
     </div>
     <div class="mixture-expert-list">
-      ${mixtureState.experts.map((expert, index) => renderMixtureExpertCard(expert, index, canRemove)).join("")}
+      ${mixtureState.experts.map((expert, index) => renderMixtureExpertCard(expert, index, canRemove, panelId)).join("")}
     </div>
     <div class="actions">
-      <button type="button" id="mixture-add-expert">Add Expert</button>
+      <button type="button" class="mixture-add-expert">Add Expert</button>
     </div>
   `;
 
-  const kindSelect = editor.querySelector("#mixture-kind");
+  const kindSelect = editor.querySelector(".mixture-kind-select");
   if (kindSelect) {
     kindSelect.addEventListener("change", (event) => {
       mixtureState.kind = event.target.value;
-      renderMixtureEditor();
+      if (!mixtureSupportsSchedule(mixtureState.kind)) {
+        mixtureState.schedule = "default";
+      }
+      renderMixturePanels();
       updateCliPreview();
     });
   }
 
-  const alphaInput = editor.querySelector("#mixture-alpha");
-  if (alphaInput) {
-    alphaInput.addEventListener("input", (event) => {
-      mixtureState.alpha = event.target.value;
-      updateMixtureJsonPreview();
+  const scheduleSelect = editor.querySelector(".mixture-schedule-select");
+  if (scheduleSelect) {
+    scheduleSelect.addEventListener("change", (event) => {
+      mixtureState.schedule = event.target.value;
+      renderMixturePanels();
+      updateCliPreview();
     });
   }
 
-  const decayInput = editor.querySelector("#mixture-decay");
+  const alphaInput = editor.querySelector(".mixture-alpha-input");
+  if (alphaInput) {
+    alphaInput.addEventListener("input", (event) => {
+      mixtureState.alpha = event.target.value;
+      updateMixtureJsonPreviews();
+    });
+  }
+
+  const decayInput = editor.querySelector(".mixture-decay-input");
   if (decayInput) {
     decayInput.addEventListener("input", (event) => {
       mixtureState.decay = event.target.value;
-      updateMixtureJsonPreview();
+      updateMixtureJsonPreviews();
     });
   }
 
@@ -995,7 +1117,7 @@ function renderMixtureEditor() {
 
     card.querySelector(".mx-name")?.addEventListener("input", (event) => {
       expert.name = event.target.value;
-      updateMixtureJsonPreview();
+      updateMixtureJsonPreviews();
     });
     card.querySelector(".mx-backend")?.addEventListener("change", (event) => {
       expert.backend = normalizeRateBackendName(event.target.value) || "rosaplus";
@@ -1026,80 +1148,85 @@ function renderMixtureEditor() {
         expert.method = expert.method || DEFAULT_HOSTED_MAMBA_METHOD;
       }
 
-      renderMixtureEditor();
+      renderMixturePanels();
       updateCliPreview();
     });
     card.querySelector(".mx-log-prior")?.addEventListener("input", (event) => {
       expert.logPrior = event.target.value;
-      updateMixtureJsonPreview();
+      updateMixtureJsonPreviews();
     });
     card.querySelector(".mx-max-order")?.addEventListener("input", (event) => {
       expert.maxOrder = event.target.value;
-      updateMixtureJsonPreview();
+      updateMixtureJsonPreviews();
     });
     card.querySelector(".mx-depth")?.addEventListener("input", (event) => {
       expert.depth = event.target.value;
-      updateMixtureJsonPreview();
+      updateMixtureJsonPreviews();
     });
     card.querySelector(".mx-memory")?.addEventListener("input", (event) => {
       expert.memoryMb = event.target.value;
-      updateMixtureJsonPreview();
+      updateMixtureJsonPreviews();
     });
     card.querySelector(".mx-method")?.addEventListener("input", (event) => {
       expert.method = event.target.value;
-      updateMixtureJsonPreview();
+      updateMixtureJsonPreviews();
     });
     card.querySelector(".mx-hash")?.addEventListener("input", (event) => {
       expert.hashBits = event.target.value;
-      updateMixtureJsonPreview();
+      updateMixtureJsonPreviews();
     });
     card.querySelector(".mx-min-len")?.addEventListener("input", (event) => {
       expert.minLen = event.target.value;
-      updateMixtureJsonPreview();
+      updateMixtureJsonPreviews();
     });
     card.querySelector(".mx-max-len")?.addEventListener("input", (event) => {
       expert.maxLen = event.target.value;
-      updateMixtureJsonPreview();
+      updateMixtureJsonPreviews();
     });
     card.querySelector(".mx-gap-min")?.addEventListener("input", (event) => {
       expert.gapMin = event.target.value;
-      updateMixtureJsonPreview();
+      updateMixtureJsonPreviews();
     });
     card.querySelector(".mx-gap-max")?.addEventListener("input", (event) => {
       expert.gapMax = event.target.value;
-      updateMixtureJsonPreview();
+      updateMixtureJsonPreviews();
     });
     card.querySelector(".mx-base-mix")?.addEventListener("input", (event) => {
       expert.baseMix = event.target.value;
-      updateMixtureJsonPreview();
+      updateMixtureJsonPreviews();
     });
     card.querySelector(".mx-confidence")?.addEventListener("input", (event) => {
       expert.confidenceScale = event.target.value;
-      updateMixtureJsonPreview();
+      updateMixtureJsonPreviews();
     });
     card.querySelector(".mx-remove")?.addEventListener("click", () => {
       if (mixtureState.experts.length <= 1) return;
       mixtureState.experts.splice(index, 1);
-      renderMixtureEditor();
+      renderMixturePanels();
       updateCliPreview();
     });
   });
 
-  const addButton = editor.querySelector("#mixture-add-expert");
+  const addButton = editor.querySelector(".mixture-add-expert");
   if (addButton) {
     addButton.addEventListener("click", () => {
       mixtureState.experts.push(defaultMixtureExpert(mixtureState.experts.length));
-      renderMixtureEditor();
+      renderMixturePanels();
       updateCliPreview();
     });
   }
 
-  updateMixtureJsonPreview();
+  updateMixtureJsonPreviewForPanel(panel);
+}
+
+function renderMixturePanels() {
+  renderMixturePanel("mixture-panel", isMixtureBackendSelected());
+  renderMixturePanel("aixi-mixture-panel", isAixiMixtureSelected());
 }
 
 function resetMixtureBuilder() {
   mixtureState = cloneMixtureState(defaultMixtureState);
-  renderMixtureEditor();
+  renderMixturePanels();
   updateCliPreview();
 }
 
@@ -1445,6 +1572,15 @@ const AIXI_ALGORITHM_INFO = {
     label: "Mamba",
     description: "Hosted online selective state-space model via a cfg method string.",
   },
+  mixture: {
+    label: "Mixture",
+    description: "Shared hosted mixture builder for both MC-AIXI and AIQI. Reuse the Primitive Runner mixture spec directly inside the browser planner.",
+  },
+};
+
+const AIXI_ALGORITHM_OPTIONS = {
+  "mc-aixi": ["fac-ctw", "ac-ctw", "rosa", "rwkv", "mamba", "mixture"],
+  aiqi: ["fac-ctw", "ac-ctw", "rosa", "rwkv", "mamba", "mixture"],
 };
 
 const AIXI_DEFAULTS = {
@@ -1677,12 +1813,74 @@ function extractTicTacToeRows(label) {
   return rows.length === 3 ? rows : ["...", "...", "..."];
 }
 
+function extractTicTacToeCells(label) {
+  return extractTicTacToeRows(label)
+    .join("")
+    .padEnd(9, ".")
+    .slice(0, 9)
+    .split("");
+}
+
+function renderTicTacToeBoardCard(role, title, subtitle, cells, options = {}) {
+  const {
+    targetIndex = null,
+    illegalTarget = false,
+    agentMoveIndices = [],
+    opponentMoveIndices = [],
+  } = options;
+  const agentSet = new Set(agentMoveIndices);
+  const opponentSet = new Set(opponentMoveIndices);
+
+  return `
+    <section class="aixi-ttt-card" data-ttt-role="${escapeHtmlAttr(role)}">
+      <header class="aixi-ttt-card-head">
+        <div class="aixi-ttt-card-title">${escapeHtmlText(title)}</div>
+        ${subtitle ? `<div class="aixi-ttt-card-subtitle">${escapeHtmlText(subtitle)}</div>` : ""}
+      </header>
+      <div class="aixi-ttt-board">
+        ${cells
+          .map((cell, index) => {
+            const classes = [`cell-${cell === "." ? "empty" : cell.toLowerCase()}`];
+            if (index === targetIndex) {
+              classes.push("cell-target");
+              if (illegalTarget) classes.push("cell-target-illegal");
+            }
+            if (agentSet.has(index)) classes.push("cell-agent-new");
+            if (opponentSet.has(index)) classes.push("cell-opponent-new");
+            return `
+              <div class="aixi-ttt-cell ${classes.join(" ")}">
+                <span>${cell === "." ? "" : escapeHtmlText(cell)}</span>
+              </div>
+            `;
+          })
+          .join("")}
+      </div>
+    </section>
+  `;
+}
+
 function getAixiSelectionIds() {
   return {
     planner: aixiUi.planner?.value || "mc-aixi",
     environment: aixiUi.environment?.value || "coin-flip",
     algorithm: aixiUi.algorithm?.value || "fac-ctw",
   };
+}
+
+function syncAixiAlgorithmOptions() {
+  if (!aixiUi.algorithm || !aixiUi.planner) return;
+  const planner = aixiUi.planner.value || "mc-aixi";
+  const allowed = AIXI_ALGORITHM_OPTIONS[planner] || AIXI_ALGORITHM_OPTIONS["mc-aixi"];
+  const current = aixiUi.algorithm.value;
+  const nextValue = allowed.includes(current) ? current : allowed[0];
+  const nextMarkup = allowed
+    .map((value) => `<option value="${value}">${escapeHtmlText(AIXI_ALGORITHM_INFO[value].label)}</option>`)
+    .join("");
+
+  if (aixiUi.algorithm.innerHTML !== nextMarkup) {
+    aixiUi.algorithm.innerHTML = nextMarkup;
+  }
+  aixiUi.algorithm.value = nextValue;
 }
 
 function syncAixiMethodField(force = false) {
@@ -1703,6 +1901,7 @@ function syncAixiMethodField(force = false) {
 
 function applyAixiDefaults() {
   if (!aixiUi.planner || !aixiUi.environment) return;
+  syncAixiAlgorithmOptions();
   const { planner, environment } = getAixiSelectionIds();
   const defaults = resolveAixiDefaults(planner, environment);
   aixiUi.learnCycles.value = defaults.learnCycles;
@@ -1728,6 +1927,7 @@ function applyAixiDefaults() {
 }
 
 function updateAixiConfigVisibility() {
+  syncAixiAlgorithmOptions();
   const { planner, environment, algorithm } = getAixiSelectionIds();
   document.querySelectorAll(".aixi-mc-only").forEach((node) => {
     node.classList.toggle("hidden", planner !== "mc-aixi");
@@ -1760,6 +1960,7 @@ function updateAixiConfigVisibility() {
   }
 
   syncAixiMethodField(false);
+  renderMixturePanels();
 }
 
 function collectAixiStartRequest() {
@@ -1819,6 +2020,9 @@ function collectAixiStartRequest() {
 
   if (algorithm === "rosa") {
     request.rosa_max_order = parseOptionalIntegerInput(aixiUi.rosaMaxOrder, "ROSA max_order", 0);
+  }
+  if (algorithm === "mixture") {
+    request.mixture_spec = mixtureSpecForWasm();
   }
   if (algorithm === "rwkv" || algorithm === "mamba") {
     request.model_method = String(aixiUi.modelMethod?.value || "").trim()
@@ -2126,17 +2330,92 @@ function renderAixiBoardVisual() {
   }
 
   if (environmentId === "tictactoe") {
-    const rows = extractTicTacToeRows(selection.observationAfterLabel);
+    const beforeCells = extractTicTacToeCells(selection.observationBeforeLabel);
+    const afterCells = extractTicTacToeCells(selection.observationAfterLabel);
+    const actionIndex = Number.isInteger(selection.step?.action)
+      && selection.step.action >= 0
+      && selection.step.action < 9
+      ? selection.step.action
+      : null;
+    const actionWasLegal = actionIndex != null && beforeCells[actionIndex] === ".";
+    const boardReset = actionWasLegal
+      && afterCells.every((cell) => cell === ".")
+      && beforeCells.some((cell) => cell !== ".");
+    const agentMoveIndices = [];
+    const opponentMoveIndices = [];
+    if (!boardReset) {
+      afterCells.forEach((cell, index) => {
+        if (cell === beforeCells[index]) return;
+        if (index === actionIndex && cell === "X") {
+          agentMoveIndices.push(index);
+        } else if (cell === "O") {
+          opponentMoveIndices.push(index);
+        }
+      });
+    }
+
+    let outcomeTitle = "Observed post-step board";
+    let outcomeSubtitle = "Each full step includes the benchmark opponent's reply.";
+    let transitionNote = "Action target shown on the decision board below.";
+    let tttStatusPill = `<span class="aixi-pill">Opponent reply included</span>`;
+
+    if (actionIndex == null) {
+      outcomeSubtitle = "No valid Tic-Tac-Toe action index was recorded for this step.";
+      transitionNote = "Trace metadata did not include a standard board action.";
+    } else if (!actionWasLegal) {
+      outcomeTitle = "Observed board after illegal action";
+      outcomeSubtitle = "The selected square was already occupied, so the board stayed unchanged.";
+      transitionNote = "Illegal move: Tic-Tac-Toe returns reward -3 and leaves the board untouched.";
+      tttStatusPill = `<span class="aixi-pill reward-neg">Illegal move</span>`;
+    } else if (boardReset) {
+      outcomeTitle = "Board after automatic reset";
+      if (selection.rewardAfter > 1) {
+        outcomeSubtitle = "The agent completed a winning line and the environment immediately reset.";
+        tttStatusPill = `<span class="aixi-pill reward-pos">Agent win + reset</span>`;
+      } else if (selection.rewardAfter < 0) {
+        outcomeSubtitle = "The benchmark opponent ended the game during the same step and the environment reset.";
+        tttStatusPill = `<span class="aixi-pill reward-neg">Opponent win + reset</span>`;
+      } else {
+        outcomeSubtitle = "The game reached a draw and the environment immediately reset.";
+        tttStatusPill = `<span class="aixi-pill reward-flat">Draw + reset</span>`;
+      }
+      transitionNote = "The observed state is empty because terminal Tic-Tac-Toe games auto-reset before the next cycle.";
+    } else if (!opponentMoveIndices.length) {
+      outcomeSubtitle = "Only the agent move changed the board on this step.";
+      tttStatusPill = `<span class="aixi-pill">Agent move applied</span>`;
+    }
+
     aixiUi.board.innerHTML = `
       <div class="aixi-visual-title">${escapeHtmlText(environment.label)}</div>
-      <p>${escapeHtmlText(environment.description)}</p>
-      <div class="aixi-ttt-board">
-        ${rows
-          .flatMap((row) => row.split("").map((cell) => `<div class="aixi-ttt-cell cell-${cell === "." ? "empty" : cell.toLowerCase()}">${cell === "." ? "" : cell}</div>`))
-          .join("")}
+      <div class="aixi-ttt-panel">
+        <p class="aixi-ttt-intro">Agent plays as <strong>X</strong>; the benchmark random opponent plays as <strong>O</strong>.</p>
+        <div class="aixi-ttt-legend">
+          <span class="aixi-ttt-legend-chip agent">Agent X</span>
+          <span class="aixi-ttt-legend-chip opponent">Benchmark O</span>
+        </div>
+        <div class="aixi-ttt-stage">
+          ${renderTicTacToeBoardCard(
+            "decision",
+            "Decision board",
+            actionWasLegal ? "State before the chosen move." : "Target square was already occupied.",
+            beforeCells,
+            { targetIndex: actionIndex, illegalTarget: actionIndex != null && !actionWasLegal },
+          )}
+          ${renderTicTacToeBoardCard(
+            "outcome",
+            outcomeTitle,
+            outcomeSubtitle,
+            afterCells,
+            { agentMoveIndices, opponentMoveIndices },
+          )}
+        </div>
       </div>
-      ${summaryRow}
-      <div class="aixi-board-caption">Chosen action: ${escapeHtmlText(actionLabel)}</div>
+      <div class="aixi-pill-row">
+        ${tttStatusPill}
+        ${summaryRow.replace('<div class="aixi-pill-row">', "").replace("</div>", "")}
+      </div>
+      <div class="aixi-board-caption">Action target: ${escapeHtmlText(actionLabel)}</div>
+      <div class="aixi-board-caption">${escapeHtmlText(transitionNote)}</div>
     `;
     return;
   }
@@ -2192,6 +2471,9 @@ function renderAixiSummaryPanel() {
       ${config.baseline_exploration != null ? `<div><strong>Baseline exploration:</strong> ${formatResultValue(config.baseline_exploration)}</div>` : ""}
       ${config.return_horizon != null ? `<div><strong>Return horizon:</strong> ${config.return_horizon}</div>` : ""}
       ${config.return_bins != null ? `<div><strong>Return bins:</strong> ${config.return_bins}</div>` : ""}
+      ${config.mixture_kind ? `<div><strong>Mixture kind:</strong> ${escapeHtmlText(titleCaseToken(config.mixture_kind))}</div>` : ""}
+      ${config.mixture_schedule ? `<div><strong>Mixture schedule:</strong> ${escapeHtmlText(titleCaseToken(config.mixture_schedule))}</div>` : ""}
+      ${config.mixture_expert_count != null ? `<div><strong>Mixture experts:</strong> ${config.mixture_expert_count}</div>` : ""}
       ${config.rosa_max_order != null ? `<div><strong>ROSA max_order:</strong> ${config.rosa_max_order}</div>` : ""}
       ${methodSummary ? `<div><strong>Method:</strong> <code>${escapeHtmlText(methodSummary)}</code></div>` : ""}
     </div>
@@ -2529,6 +2811,7 @@ function setActiveTab(tab) {
   document.querySelectorAll(".tabpanel").forEach((panel) => {
     panel.classList.toggle("active", panel.dataset.tabPanel === tab);
   });
+  renderMixturePanels();
 }
 
 function initTabs() {
@@ -2641,7 +2924,7 @@ function updatePrimitiveUi() {
     el.disabled = meta.arity !== 2;
   });
 
-  renderMixtureEditor();
+  renderMixturePanels();
   updateCliPreview();
 }
 
@@ -2856,19 +3139,17 @@ function initHandlers() {
   if (methodInput) methodInput.addEventListener("input", updateCliPreview);
   if (ncdBackendSelect) ncdBackendSelect.addEventListener("change", updatePrimitiveUi);
 
-  const mixtureReset = document.getElementById("mixture-reset");
-  if (mixtureReset) {
-    mixtureReset.addEventListener("click", () => {
+  document.querySelectorAll("[data-mixture-reset]").forEach((button) => {
+    button.addEventListener("click", () => {
       resetMixtureBuilder();
     });
-  }
+  });
 
-  const mixtureCopy = document.getElementById("mixture-copy-json");
-  if (mixtureCopy) {
-    mixtureCopy.addEventListener("click", () => {
-      copyMixtureJson(mixtureCopy);
+  document.querySelectorAll("[data-mixture-copy-json]").forEach((button) => {
+    button.addEventListener("click", () => {
+      copyMixtureJson(button);
     });
-  }
+  });
 
   if (aixiUi.planner) {
     aixiUi.planner.addEventListener("change", () => {

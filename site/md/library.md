@@ -144,6 +144,8 @@ Code references:
 
 On the agent side, MC-AIXI and AIQI are not separate projects bolted onto the repo. They share the same environment layer, live beside the same backend abstractions, and are meant to be configured from the same codebase.
 
+That shared surface now includes the generic `rate_backend` planner override for both MC-AIXI and AIQI, along with the same mixture family parser and hosted/browser builder. In practice that means Bayes and Convex mixtures are exposed directly, while Switching uses the fixed-share update from *On Ensemble Techniques for AIXI Approximation* with a constant switch-rate `alpha`; FadingBayes, Mdl, and Neural remain explicit extensions.
+
 For the planner-specific details, see [Agents](./agents.html).
 
 Code references:

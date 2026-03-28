@@ -70,6 +70,7 @@ def served_site(built_site: pathlib.Path) -> Iterator[str]:
 
 @pytest.fixture(scope="session")
 def browser() -> Iterator[Browser]:
+    pathlib.Path(os.environ.get("TMPDIR", "/var/tmp/siteman")).mkdir(parents=True, exist_ok=True)
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         try:
@@ -204,6 +205,11 @@ def test_workspace_aixi_runner_end_to_end(workspace_page: tuple[Page, list[str]]
         timeout=60_000,
     )
     assert page.locator(".aixi-trace-row").count() >= 1
+    assert page.locator("[data-ttt-role='decision']").count() == 1
+    assert page.locator("[data-ttt-role='outcome']").count() == 1
+    board_text = page.locator("#aixi-board").inner_text().lower()
+    assert "action target:" in board_text
+    assert "decision board" in board_text
 
     page.locator("#aixi-run").click()
     page.wait_for_function(
@@ -243,3 +249,94 @@ def test_workspace_aixi_runner_end_to_end(workspace_page: tuple[Page, list[str]]
         timeout=120_000,
     )
     assert page.locator("#aixi-error").is_hidden()
+
+
+def test_workspace_aixi_runner_reuses_shared_mixture_builder(
+    workspace_page: tuple[Page, list[str]],
+) -> None:
+    page, _errors = workspace_page
+
+    page.get_by_role("button", name="Primitive Runner").click()
+    page.locator("#rateBackend").select_option("mixture")
+    page.locator("#mixture-panel .mixture-kind-select").select_option("switching")
+    assert "switch rate" in page.locator("#mixture-panel .mixture-config-grid").inner_text().lower()
+    page.locator("#mixture-panel .mx-name").first.fill("shared_rosa")
+    page.locator("#mixture-panel .mx-name").nth(1).fill("shared_ctw")
+
+    page.get_by_role("button", name="AIXI Runner").click()
+    page.locator("#aixi-planner").select_option("aiqi")
+
+    aiqi_algorithms = page.locator("#aixi-algorithm option").evaluate_all(
+        "(nodes) => nodes.map((node) => node.value)"
+    )
+    assert "mixture" in aiqi_algorithms
+
+    page.locator("#aixi-algorithm").select_option("mixture")
+    page.wait_for_function(
+        "() => !document.querySelector('#aixi-mixture-panel')?.classList.contains('hidden')",
+        timeout=30_000,
+    )
+    mixture_kinds = page.locator("#aixi-mixture-panel .mixture-kind-select option").evaluate_all(
+        "(nodes) => nodes.map((node) => node.value)"
+    )
+    assert "convex" in mixture_kinds
+    assert page.locator("#aixi-mixture-panel .mixture-kind-select").input_value() == "switching"
+    assert "switch rate" in page.locator("#aixi-mixture-panel .mixture-config-grid").inner_text().lower()
+    assert page.locator("#aixi-mixture-panel .mx-name").first.input_value() == "shared_rosa"
+    assert page.locator("#aixi-mixture-panel .mx-name").nth(1).input_value() == "shared_ctw"
+
+    page.locator("#aixi-environment").select_option("coin-flip")
+    page.locator("#aixi-step-chunk").fill("1")
+    page.locator("#aixi-learn-cycles").fill("1")
+    page.locator("#aixi-eval-cycles").fill("1")
+    page.locator("#aixi-ct-depth").fill("6")
+    page.locator("#aixi-discount-gamma").fill("0.99")
+    page.get_by_role("button", name="Start / Reconfigure").click()
+    page.locator("#aixi-run").click()
+
+    page.wait_for_function(
+        """() => {
+            const phase = document.querySelector('#aixi-phase')?.textContent?.trim() || '';
+            const text = document.querySelector('#aixi-progress-numbers')?.textContent || '';
+            return phase === 'Done' && text.includes('2 / 2 cycles');
+        }""",
+        timeout=120_000,
+    )
+    assert page.locator("#aixi-error").is_hidden()
+    assert "Mixture kind:" in page.locator("#aixi-summary").inner_text()
+
+    page.locator("#aixi-planner").select_option("mc-aixi")
+    mc_aixi_algorithms = page.locator("#aixi-algorithm option").evaluate_all(
+        "(nodes) => nodes.map((node) => node.value)"
+    )
+    assert "mixture" in mc_aixi_algorithms
+
+    page.locator("#aixi-algorithm").select_option("mixture")
+    page.wait_for_function(
+        "() => !document.querySelector('#aixi-mixture-panel')?.classList.contains('hidden')",
+        timeout=30_000,
+    )
+    page.locator("#aixi-mixture-panel .mixture-kind-select").select_option("convex")
+    page.locator("#aixi-mixture-panel .mixture-alpha-input").fill("1.25")
+    page.locator("#aixi-environment").select_option("coin-flip")
+    page.locator("#aixi-step-chunk").fill("1")
+    page.locator("#aixi-learn-cycles").fill("1")
+    page.locator("#aixi-eval-cycles").fill("1")
+    page.locator("#aixi-ct-depth").fill("6")
+    page.locator("#aixi-agent-horizon").fill("2")
+    page.locator("#aixi-num-simulations").fill("4")
+    page.locator("#aixi-exploration-ratio").fill("1.0")
+    page.locator("#aixi-discount-gamma").fill("1.0")
+    page.get_by_role("button", name="Start / Reconfigure").click()
+    page.locator("#aixi-run").click()
+
+    page.wait_for_function(
+        """() => {
+            const phase = document.querySelector('#aixi-phase')?.textContent?.trim() || '';
+            const text = document.querySelector('#aixi-progress-numbers')?.textContent || '';
+            return phase === 'Done' && text.includes('2 / 2 cycles');
+        }""",
+        timeout=120_000,
+    )
+    assert page.locator("#aixi-error").is_hidden()
+    assert "Convex" in page.locator("#aixi-summary").inner_text()
