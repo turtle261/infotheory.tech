@@ -1,8 +1,8 @@
 +++
 title = "Workspace"
 page_title = "InfoTheory - Workspace"
-subtitle = "Use the infotheory library from your browser. This does not fully encapsulate all functionality of the library"
-header_note = "Uploads/URLs are handled inside your web browser, and is not uploaded anywhere. We do not track user activity, nor view, analyze, or otherwise snoop on provided information."
+subtitle = "Use a browser-hosted demo of the infotheory library."
+header_note = "Uploads and URLs are handled inside your browser session. This demo intentionally exposes only part of the full local feature set."
 description = "InfoTheory workspace for practical information theory and AIT: entropy, mutual information, NCD, rate backends, and interactive experimentation in the browser."
 formality = "formal"
 sidebar = true
@@ -42,7 +42,7 @@ symbol = "run_aixi_mode"
 
 InfoTheory provides fast estimators for entropy, mutual information, compression distances, predictive rate modeling, and Universal AI experimentation.
 
-This workspace lets you experiment in the browser for the currently exposed surface, while keeping inputs local to your browser tab.
+This workspace lets you experiment in the browser with the subset of features currently exposed by the hosted demo, while keeping inputs local to your browser tab.
 
 ## Hosted workspace
 
@@ -54,7 +54,7 @@ The current workspace includes:
 
 - Batch JSONL requests for common metrics.
 - A CLI-style runner for entropy, MI, NCD, and related operations.
-- Mixture-spec authoring for the hosted rate-coded path.
+- Visual editing of mixture specs for the rate-coded backends exposed in this demo.
 - Search-pipeline inspection and AIXI evaluation views.
 
 Code references:
@@ -68,7 +68,7 @@ Code references:
 
 ## Launch the full stack locally
 
-Use the local binary when you want the complete product surface:
+Use the local binary when you want the full local feature set:
 
 ```bash
 cargo build --release --features cli --bin infotheory

@@ -1,7 +1,7 @@
 +++
 title = "Getting Started"
 page_title = "InfoTheory - Getting Started"
-subtitle = "Build the current codebase, run the CLI, and reach the agent path quickly."
+subtitle = "Build the current codebase, run the CLI, and launch an agent quickly."
 header_note = "These steps match the repository as it exists now."
 description = "Getting started with the current InfoTheory repository: build the feature-gated CLI, understand the backend surface, run first metrics, and launch MC-AIXI or AIQI locally."
 formality = "formal"
@@ -112,7 +112,7 @@ Code references:
 - [[code:cli_usage]]
 - [[code:build_ctx]]
 
-## 4. Launch the agent path
+## 4. Launch an agent
 
 The agent entrypoint is:
 
@@ -120,7 +120,7 @@ The agent entrypoint is:
 ./target/release/infotheory aixi aixi_confs/ui_coin_flip.json
 ```
 
-Use `planner: "mc-aixi"` for the tree-search path or `planner: "aiqi"` for the return-prediction path. The same command is used for both.
+Use `planner: "mc-aixi"` for the tree-search planner or `planner: "aiqi"` for the return-prediction planner. The same command is used for both.
 
 See [Agents](./agents.html) for the planner-specific details and [Benchmarks](./benchmarks.html) for reproduction against PyAIXI and MC-AIXI C++.
 
@@ -130,7 +130,7 @@ Code references:
 
 ## 5. Python bindings exist too
 
-The repository also ships a Python extension crate. That matters for benchmarking, scripting, and parity checks with external baselines, even if the Rust CLI remains the primary user-facing surface.
+The repository also ships a Python extension crate. That matters for benchmarking, scripting, and parity checks with external baselines, even if the Rust CLI remains the primary interface.
 
 Code references:
 

@@ -95,7 +95,7 @@ symbol = "AiqiConfig"
 
 ## Scope
 
-InfoTheory is no longer just a compression-distance toy or an old AIXI demo wrapper. The current repository combines general information-theoretic primitives, multiple predictive backend families, compression adapters, and two Universal-AI-oriented planner paths: MC-AIXI and AIQI [@kim2026_aiqi].
+InfoTheory combines general information-theoretic primitives, a shared predictive model class, compression adapters, and two Universal-AI-oriented planners: MC-AIXI and AIQI [@kim2026_aiqi].
 
 Code references:
 
@@ -114,7 +114,7 @@ Code references:
 
 ## Rate backend families
 
-The live codebase supports more than the older site copy suggested. The important families are:
+The central predictive model class is `RateBackend`. Library operations such as entropy-rate estimation, generation, rate-coded compression, and agent planning all consume this same model class. The important `RateBackend` families are:
 
 - ROSA+ for fast sequential estimation.
 - CTW and FAC-CTW for Bayesian bit-level modeling and AIXI-compatible world models.
@@ -124,6 +124,8 @@ The live codebase supports more than the older site copy suggested. The importan
 - ZPAQ as a rate model where strict conditioning constraints are not required.
 
 Mamba is not a vague future idea here; the repository already contains a deterministic CPU Mamba-1 runtime and exposes it through the shared backend surface [@gu2023_mamba].
+
+`RateBackend::Mixture` is the ensemble model-class mechanism. It combines a list of `RateBackend` experts into one predictive model. `Bayes`, `Switching`, and `Convex` follow *On Ensemble Techniques for AIXI Approximation*; `FadingBayes`, `Mdl`, and `Neural` are extensions implemented in this repository.
 
 Code references:
 
@@ -140,11 +142,11 @@ Code references:
 
 - [[code:compression_backend_enum]]
 
-## Agent-facing surfaces
+## Agent-facing configuration
 
-On the agent side, MC-AIXI and AIQI are not separate projects bolted onto the repo. They share the same environment layer, live beside the same backend abstractions, and are meant to be configured from the same codebase.
+On the agent side, MC-AIXI and AIQI are not separate projects bolted onto the repo. They share the same environment layer, use the same backend abstractions, and are configured from the same codebase.
 
-That shared surface now includes the generic `rate_backend` planner override for both MC-AIXI and AIQI, along with the same mixture family parser and hosted/browser builder. In practice that means Bayes and Convex mixtures are exposed directly, while Switching uses the fixed-share update from *On Ensemble Techniques for AIXI Approximation* with a constant switch-rate `alpha`; FadingBayes, Mdl, and Neural remain explicit extensions.
+Both planners can also take a `rate_backend` object using the same `RateBackend` schema and mixture parser as the rest of the repo, including the browser mixture editor. This is how the library's shared model class becomes the planner world model. In practice that means Bayes and Convex mixtures are exposed directly, while Switching uses the fixed-share update from *On Ensemble Techniques for AIXI Approximation* with a constant switch-rate `alpha`; FadingBayes, Mdl, and Neural remain explicit extensions.
 
 For the planner-specific details, see [Agents](./agents.html).
 

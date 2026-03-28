@@ -19,10 +19,8 @@ const RATE_BACKEND_SPARSE_MATCH: &str = "sparse-match";
 const RATE_BACKEND_PPMD: &str = "ppmd";
 const RATE_BACKEND_RWKV7: &str = "rwkv7";
 const RATE_BACKEND_MAMBA: &str = "mamba";
-pub(crate) const DEFAULT_HOSTED_RWKV_METHOD: &str =
-    "cfg:hidden=64,layers=1,intermediate=128,decay_rank=8,a_rank=8,v_rank=8,g_rank=16,seed=7,train=none,lr=0.0,stride=1";
-pub(crate) const DEFAULT_HOSTED_MAMBA_METHOD: &str =
-    "cfg:hidden=64,layers=1,intermediate=128,state=8,conv=3,dt_rank=4,seed=7,train=none,lr=0.0,stride=1";
+pub(crate) const DEFAULT_HOSTED_RWKV_METHOD: &str = "cfg:hidden=64,layers=1,intermediate=128,decay_rank=8,a_rank=8,v_rank=8,g_rank=16,seed=7,train=none,lr=0.0,stride=1";
+pub(crate) const DEFAULT_HOSTED_MAMBA_METHOD: &str = "cfg:hidden=64,layers=1,intermediate=128,state=8,conv=3,dt_rank=4,seed=7,train=none,lr=0.0,stride=1";
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -110,11 +108,7 @@ fn to_js_value<T: Serialize>(value: &T) -> JsValue {
 
 fn normalize_backend(v: Option<&str>) -> Option<String> {
     let raw = v?.trim().to_ascii_lowercase();
-    if raw.is_empty() {
-        None
-    } else {
-        Some(raw)
-    }
+    if raw.is_empty() { None } else { Some(raw) }
 }
 
 fn parse_max_order(req: &OperationRequest) -> i64 {
@@ -133,7 +127,7 @@ pub(crate) fn hosted_rwkv_method(raw: Option<&str>) -> Result<String, String> {
     match infotheory::rwkvzip::parse_method_spec(&method).map_err(|err| err.to_string())? {
         infotheory::rwkvzip::MethodSpec::Online { .. } => Ok(method),
         infotheory::rwkvzip::MethodSpec::File { .. } => {
-            Err("hosted wasm mode only supports cfg-based rwkv7 methods, not file-backed models".to_string())
+            Err("this hosted workspace demo only exposes cfg-based rwkv7 methods, not file-backed models".to_string())
         }
     }
 }
@@ -143,7 +137,7 @@ pub(crate) fn hosted_mamba_method(raw: Option<&str>) -> Result<String, String> {
     match infotheory::mambazip::parse_method_spec(&method).map_err(|err| err.to_string())? {
         infotheory::mambazip::MethodSpec::Online { .. } => Ok(method),
         infotheory::mambazip::MethodSpec::File { .. } => {
-            Err("hosted wasm mode only supports cfg-based mamba methods, not file-backed models".to_string())
+            Err("this hosted workspace demo only exposes cfg-based mamba methods, not file-backed models".to_string())
         }
     }
 }
@@ -152,9 +146,7 @@ fn parse_mixture_kind(kind: &str) -> Result<infotheory::MixtureKind, String> {
     infotheory::parse_mixture_kind_name(kind)
 }
 
-fn parse_mixture_schedule(
-    schedule: &str,
-) -> Result<infotheory::MixtureScheduleMode, String> {
+fn parse_mixture_schedule(schedule: &str) -> Result<infotheory::MixtureScheduleMode, String> {
     infotheory::parse_mixture_schedule_name(schedule)
 }
 
@@ -179,9 +171,10 @@ fn parse_mixture_expert_backend(
                 encoding_bits: 8,
             })
         }
-        RATE_BACKEND_ZPAQ => {
-            Err("mixture expert backend 'zpaq' is not available in hosted wasm mode".to_string())
-        }
+        RATE_BACKEND_ZPAQ => Err(
+            "mixture expert backend 'zpaq' is not exposed by this hosted workspace demo"
+                .to_string(),
+        ),
         RATE_BACKEND_MATCH => Ok(infotheory::RateBackend::Match {
             hash_bits: expert.hash_bits.unwrap_or(20),
             min_len: expert.min_len.unwrap_or(4),
@@ -292,7 +285,8 @@ fn parse_mixture_spec(req: &OperationRequest) -> Result<infotheory::MixtureSpec,
 }
 
 fn parse_rate_backend(req: &OperationRequest) -> Result<infotheory::RateBackend, String> {
-    let name = normalize_backend(req.rate_backend.as_deref()).unwrap_or_else(|| RATE_BACKEND_ROSA.to_string());
+    let name = normalize_backend(req.rate_backend.as_deref())
+        .unwrap_or_else(|| RATE_BACKEND_ROSA.to_string());
     match name.as_str() {
         RATE_BACKEND_ROSA => Ok(infotheory::RateBackend::RosaPlus),
         RATE_BACKEND_CTW => {
@@ -316,7 +310,7 @@ fn parse_rate_backend(req: &OperationRequest) -> Result<infotheory::RateBackend,
             })
         }
         RATE_BACKEND_ZPAQ => {
-            Err("rate backend 'zpaq' is not available in hosted wasm mode".to_string())
+            Err("rate backend 'zpaq' is not exposed by this hosted workspace demo".to_string())
         }
         RATE_BACKEND_MATCH => Ok(infotheory::RateBackend::Match {
             hash_bits: 20,
@@ -356,7 +350,9 @@ fn parse_rate_backend(req: &OperationRequest) -> Result<infotheory::RateBackend,
                 spec: Arc::new(spec),
             })
         }
-        other => Err(format!("unsupported rate backend '{other}' in hosted wasm mode")),
+        other => Err(format!(
+            "rate backend '{other}' is not exposed by this hosted workspace demo"
+        )),
     }
 }
 
@@ -368,9 +364,9 @@ fn parse_compression_backend(
         .unwrap_or_else(|| COMP_BACKEND_RATE_AC.to_string());
 
     match selected.as_str() {
-        COMP_BACKEND_ZPAQ => {
-            Err("compression backend 'zpaq' is not available in hosted wasm mode".to_string())
-        }
+        COMP_BACKEND_ZPAQ => Err(
+            "compression backend 'zpaq' is not exposed by this hosted workspace demo".to_string(),
+        ),
         COMP_BACKEND_RATE_AC => Ok(infotheory::CompressionBackend::Rate {
             rate_backend: rate_backend.clone(),
             coder: infotheory::coders::CoderType::AC,
@@ -392,7 +388,9 @@ fn parse_compression_backend(
                 framing: infotheory::compression::FramingMode::Raw,
             })
         }
-        other => Err(format!("unsupported compression backend '{other}' in hosted wasm mode")),
+        other => Err(format!(
+            "compression backend '{other}' is not exposed by this hosted workspace demo"
+        )),
     }
 }
 
@@ -418,7 +416,8 @@ mod tests {
     fn compression_backend_default_ignores_rate_backend_name() {
         let req = base_request();
         let rate = parse_rate_backend(&req).expect("rate backend should parse");
-        let compression = parse_compression_backend(&req, &rate).expect("compression backend should parse");
+        let compression =
+            parse_compression_backend(&req, &rate).expect("compression backend should parse");
         match compression {
             infotheory::CompressionBackend::Rate { .. } => {}
             _ => panic!("expected rate-ac default backend"),
@@ -426,13 +425,13 @@ mod tests {
     }
 
     #[test]
-    fn zpaq_rate_backend_is_rejected_in_hosted_mode() {
+    fn zpaq_rate_backend_is_rejected_in_hosted_demo() {
         let mut req = base_request();
         req.rate_backend = Some(RATE_BACKEND_ZPAQ.to_string());
         let err = parse_rate_backend(&req)
             .err()
             .expect("zpaq rate backend should be rejected");
-        assert!(err.contains("not available in hosted wasm mode"));
+        assert!(err.contains("not exposed by this hosted workspace demo"));
     }
 
     #[test]
@@ -605,7 +604,10 @@ pub fn run_operation(request: JsValue) -> JsValue {
     let ctx = (|| -> Result<infotheory::InfotheoryCtx, String> {
         let rate_backend = parse_rate_backend(&req)?;
         let compression_backend = parse_compression_backend(&req, &rate_backend)?;
-        Ok(infotheory::InfotheoryCtx::new(rate_backend, compression_backend))
+        Ok(infotheory::InfotheoryCtx::new(
+            rate_backend,
+            compression_backend,
+        ))
     })();
     let ctx = match ctx {
         Ok(v) => v,
@@ -669,6 +671,9 @@ pub fn run_operation(request: JsValue) -> JsValue {
 
     match compute() {
         Ok(response) => to_js_value(&response),
-        Err(err) => to_js_value(&ErrorResponse { ok: false, error: err }),
+        Err(err) => to_js_value(&ErrorResponse {
+            ok: false,
+            error: err,
+        }),
     }
 }

@@ -1,10 +1,10 @@
+use infotheory::RateBackend;
 use infotheory::aixi::agent::{Agent, AgentConfig};
 use infotheory::aixi::aiqi::{AiqiAgent, AiqiConfig};
 use infotheory::aixi::common::{ObservationKeyMode, PerceptVal, RandomGenerator, Reward};
 use infotheory::aixi::environment::{
     BiasedRockPaperScissor, CoinFlip, Environment, ExtendedTiger, KuhnPoker, TicTacToe,
 };
-use infotheory::RateBackend;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::cell::RefCell;
@@ -408,7 +408,12 @@ impl DemoSession {
         }
     }
 
-    fn snapshot_response(&self, session_id: u32, op: &str, new_steps: Vec<DemoTraceStep>) -> DemoStatusResponse {
+    fn snapshot_response(
+        &self,
+        session_id: u32,
+        op: &str,
+        new_steps: Vec<DemoTraceStep>,
+    ) -> DemoStatusResponse {
         DemoStatusResponse {
             ok: true,
             op: op.to_string(),
@@ -441,7 +446,9 @@ impl DemoNormalizedConfig {
             "mamba" => Some(crate::hosted_mamba_method(req.model_method.as_deref())?),
             _ => None,
         };
-        let (rate_backend, mixture_kind, mixture_schedule, mixture_expert_count) = if algorithm == "mixture" {
+        let (rate_backend, mixture_kind, mixture_schedule, mixture_expert_count) = if algorithm
+            == "mixture"
+        {
             let spec = parsed_mixture.ok_or_else(|| {
                 "algorithm 'mixture' requires 'mixture_spec' in the start request".to_string()
             })?;
@@ -459,8 +466,7 @@ impl DemoNormalizedConfig {
         } else {
             if parsed_mixture.is_some() {
                 return Err(
-                    "mixture_spec is only supported when algorithm is set to 'mixture'"
-                        .to_string(),
+                    "mixture_spec is only supported when algorithm is set to 'mixture'".to_string(),
                 );
             }
             (None, None, None, None)
@@ -557,15 +563,15 @@ impl DemoNormalizedConfig {
                 DemoEnvironmentKind::CoinFlip => 96,
                 DemoEnvironmentKind::BiasedRockPaperScissor => 120,
             }),
-            exploration_exploitation_ratio: req
-                .exploration_exploitation_ratio
-                .unwrap_or(match environment {
+            exploration_exploitation_ratio: req.exploration_exploitation_ratio.unwrap_or(
+                match environment {
                     DemoEnvironmentKind::CoinFlip => 1.0,
                     DemoEnvironmentKind::BiasedRockPaperScissor => 0.6,
                     DemoEnvironmentKind::KuhnPoker => 1.4,
                     DemoEnvironmentKind::TicTacToe => 1.1,
                     DemoEnvironmentKind::ExtendedTiger => 1.2,
-                }),
+                },
+            ),
             explore_epsilon,
             explore_gamma,
             learn_cycles,
@@ -622,8 +628,7 @@ impl DemoNormalizedConfig {
         if config.num_simulations == 0 && config.planner == DemoPlannerKind::McAixi {
             return Err("num_simulations must be >= 1".to_string());
         }
-        if config.exploration_exploitation_ratio <= 0.0
-            && config.planner == DemoPlannerKind::McAixi
+        if config.exploration_exploitation_ratio <= 0.0 && config.planner == DemoPlannerKind::McAixi
         {
             return Err("exploration_exploitation_ratio must be > 0".to_string());
         }
@@ -848,7 +853,10 @@ impl McAixiSession {
                 None
             },
             current_observation: self.obs_stream.clone(),
-            current_observation_label: observation_stream_label(self.config.environment, &self.obs_stream),
+            current_observation_label: observation_stream_label(
+                self.config.environment,
+                &self.obs_stream,
+            ),
             current_reward: self.reward,
             last_action: last_step.map(|step| step.action),
             last_action_label: last_step.map(|step| step.action_label.clone()),
@@ -1041,7 +1049,10 @@ impl AiqiSession {
                 None
             },
             current_observation: self.obs_stream.clone(),
-            current_observation_label: observation_stream_label(self.config.environment, &self.obs_stream),
+            current_observation_label: observation_stream_label(
+                self.config.environment,
+                &self.obs_stream,
+            ),
             current_reward: self.reward,
             last_action: self.last_action,
             last_action_label: last_step.map(|step| step.action_label.clone()),
@@ -1146,8 +1157,8 @@ pub fn handle_request(raw: Value) -> Result<Value, String> {
 
     match op.as_str() {
         "aixi_demo_start" => {
-            let req: AixiDemoStartRequest =
-                serde_json::from_value(raw).map_err(|err| format!("invalid aixi_demo_start request: {err}"))?;
+            let req: AixiDemoStartRequest = serde_json::from_value(raw)
+                .map_err(|err| format!("invalid aixi_demo_start request: {err}"))?;
             let session = DemoSession::from_request(req)?;
             let session_id = NEXT_SESSION_ID.with(|slot| {
                 let mut next = slot.borrow_mut();
@@ -1162,8 +1173,8 @@ pub fn handle_request(raw: Value) -> Result<Value, String> {
             Ok(json!(response))
         }
         "aixi_demo_status" => {
-            let req: AixiDemoSessionRequest =
-                serde_json::from_value(raw).map_err(|err| format!("invalid aixi_demo_status request: {err}"))?;
+            let req: AixiDemoSessionRequest = serde_json::from_value(raw)
+                .map_err(|err| format!("invalid aixi_demo_status request: {err}"))?;
             DEMO_SESSIONS.with(|sessions| {
                 let sessions = sessions.borrow();
                 let session = sessions
@@ -1177,8 +1188,8 @@ pub fn handle_request(raw: Value) -> Result<Value, String> {
             })
         }
         "aixi_demo_step" => {
-            let req: AixiDemoStepRequest =
-                serde_json::from_value(raw).map_err(|err| format!("invalid aixi_demo_step request: {err}"))?;
+            let req: AixiDemoStepRequest = serde_json::from_value(raw)
+                .map_err(|err| format!("invalid aixi_demo_step request: {err}"))?;
             DEMO_SESSIONS.with(|sessions| {
                 let mut sessions = sessions.borrow_mut();
                 let session = sessions
@@ -1193,8 +1204,8 @@ pub fn handle_request(raw: Value) -> Result<Value, String> {
             })
         }
         "aixi_demo_destroy" => {
-            let req: AixiDemoSessionRequest =
-                serde_json::from_value(raw).map_err(|err| format!("invalid aixi_demo_destroy request: {err}"))?;
+            let req: AixiDemoSessionRequest = serde_json::from_value(raw)
+                .map_err(|err| format!("invalid aixi_demo_destroy request: {err}"))?;
             DEMO_SESSIONS.with(|sessions| {
                 sessions.borrow_mut().remove(&req.session_id);
             });
@@ -1214,10 +1225,9 @@ fn create_environment(
     seed: Option<u64>,
 ) -> Box<dyn Environment> {
     match environment {
-        DemoEnvironmentKind::CoinFlip => Box::new(CoinFlip::new_with_seed(
-            coin_flip_probability,
-            seed,
-        )),
+        DemoEnvironmentKind::CoinFlip => {
+            Box::new(CoinFlip::new_with_seed(coin_flip_probability, seed))
+        }
         DemoEnvironmentKind::BiasedRockPaperScissor => {
             Box::new(BiasedRockPaperScissor::new_with_seed(seed))
         }
@@ -1249,7 +1259,12 @@ fn validate_obs_stream_len(expected: usize, actual: usize) -> Result<(), String>
 }
 
 fn parse_planner(raw: Option<&str>) -> Result<DemoPlannerKind, String> {
-    match raw.unwrap_or("mc-aixi").trim().to_ascii_lowercase().as_str() {
+    match raw
+        .unwrap_or("mc-aixi")
+        .trim()
+        .to_ascii_lowercase()
+        .as_str()
+    {
         "mc-aixi" | "mcaixi" | "mc_aixi" => Ok(DemoPlannerKind::McAixi),
         "aiqi" => Ok(DemoPlannerKind::Aiqi),
         other => Err(format!(
@@ -1259,7 +1274,12 @@ fn parse_planner(raw: Option<&str>) -> Result<DemoPlannerKind, String> {
 }
 
 fn parse_environment(raw: Option<&str>) -> Result<DemoEnvironmentKind, String> {
-    match raw.unwrap_or("coin-flip").trim().to_ascii_lowercase().as_str() {
+    match raw
+        .unwrap_or("coin-flip")
+        .trim()
+        .to_ascii_lowercase()
+        .as_str()
+    {
         "coin-flip" | "coinflip" => Ok(DemoEnvironmentKind::CoinFlip),
         "biased-rock-paper-scissor" | "biased_rps" | "rps" | "biased-rock-paper-scissors" => {
             Ok(DemoEnvironmentKind::BiasedRockPaperScissor)
@@ -1375,10 +1395,9 @@ fn action_label_list(kind: DemoEnvironmentKind) -> Vec<String> {
             "paper".to_string(),
             "scissors".to_string(),
         ],
-        DemoEnvironmentKind::KuhnPoker => vec![
-            "bet / call".to_string(),
-            "check / fold".to_string(),
-        ],
+        DemoEnvironmentKind::KuhnPoker => {
+            vec!["bet / call".to_string(), "check / fold".to_string()]
+        }
         DemoEnvironmentKind::TicTacToe => vec![
             "top-left".to_string(),
             "top-middle".to_string(),
@@ -1399,7 +1418,11 @@ fn action_label_list(kind: DemoEnvironmentKind) -> Vec<String> {
     }
 }
 
-fn action_label(kind: DemoEnvironmentKind, action: u64, observation_before: &[PerceptVal]) -> String {
+fn action_label(
+    kind: DemoEnvironmentKind,
+    action: u64,
+    observation_before: &[PerceptVal],
+) -> String {
     match kind {
         DemoEnvironmentKind::CoinFlip => match action {
             0 => "tails".to_string(),
@@ -1496,7 +1519,11 @@ fn encode_tictactoe_board(state: PerceptVal) -> String {
 
 fn decode_tiger_observation(observation: PerceptVal) -> String {
     let standing = observation >= 4;
-    let base = if standing { observation - 4 } else { observation };
+    let base = if standing {
+        observation - 4
+    } else {
+        observation
+    };
     let posture = if standing { "standing" } else { "sitting" };
     let signal = match base {
         0 => "silent",

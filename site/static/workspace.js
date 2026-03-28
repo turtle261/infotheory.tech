@@ -213,8 +213,9 @@ const WORKSPACE_SHELL_HTML = `
             <div class="label">Hosted mixture builder</div>
             <div class="hint">
               Use the same mixture editor from the Primitive Runner here. In the browser AIXI lab,
-              mixtures are exposed through the shared hosted rate-backend path for both MC-AIXI and AIQI.
-              Switching and convex can use either the default exposed schedule or the theorem
+              both MC-AIXI and AIQI accept the same <code>rate_backend</code> mixture configuration
+              exposed by this demo.
+              Switching and convex can use either the default schedule or the theorem
               schedule from On Ensemble Techniques for AIXI Approximation directly; fading,
               neural, and MDL remain extensions.
             </div>
@@ -366,7 +367,7 @@ const WORKSPACE_SHELL_HTML = `
             <div class="label">Mixture builder</div>
             <div class="hint">
               Build Bayes, fading Bayes, switching, convex, neural, or MDL mixtures visually. Switching
-              and convex can use either the default exposed schedule or the theorem schedule from
+              and convex can use either the default schedule or the theorem schedule from
               On Ensemble Techniques for AIXI Approximation directly; fading, neural, and MDL stay
               available as extensions.
               The CLI runner generates a temporary JSON spec when you run.
@@ -3068,7 +3069,7 @@ async function runCliRunner() {
   if (meta.rateBackend && selectedRate && !supportedRateBackends.has(selectedRate)) {
     setOutput({
       stdout: "",
-      stderr: `Rate backend '${selectedRate}' is not supported in hosted wasm mode.`,
+      stderr: `Rate backend '${selectedRate}' is not exposed by this hosted workspace demo.`,
       code: 1,
     });
     return;
@@ -3076,7 +3077,7 @@ async function runCliRunner() {
   if (meta.ncdBackend && selectedNcd && !supportedNcdBackends.has(selectedNcd)) {
     setOutput({
       stdout: "",
-      stderr: `NCD backend '${selectedNcd}' is not supported in hosted wasm mode.`,
+      stderr: `NCD backend '${selectedNcd}' is not exposed by this hosted workspace demo.`,
       code: 1,
     });
     return;

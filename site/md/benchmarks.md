@@ -71,7 +71,7 @@ For quick relative comparisons inside this repository, use:
 scripts/bench_aiqi_vs_aixi.sh
 ```
 
-This harness is intentionally narrow. It is for comparing the two planner paths in the current repo, not for reproducing the AIQI paper against external implementations.
+This harness is intentionally narrow. It compares the two planners in this repository; it is not a reproduction of *A Model-Free Universal AI* and it is not an external cross-implementation benchmark.
 
 Code references:
 
@@ -85,7 +85,7 @@ If you already have a PyAIXI clone, run:
 scripts/bench_aixi_vs_pyaixi.sh --pyaixi-root /path/to/pyaixi
 ```
 
-This path is useful when you want a direct comparison between the current `infotheory` MC-AIXI stack and the Python reference implementation without bringing in the full Guix-pinned multi-implementation harness.
+This script is useful when you want a direct comparison between the current `infotheory` MC-AIXI implementation and PyAIXI without bringing in the full Guix-pinned multi-implementation harness.
 
 Code references:
 
