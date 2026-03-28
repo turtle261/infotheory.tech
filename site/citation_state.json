@@ -167,6 +167,9 @@
         }
       }
     },
+    "citations": {
+      "code_citations": {}
+    },
     "cmr": {
       "code_citations": {}
     },

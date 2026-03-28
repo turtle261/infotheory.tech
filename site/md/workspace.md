@@ -48,31 +48,10 @@ This workspace lets you experiment in the browser with the subset of features cu
 
 [[embed:workspace-app]]
 
-## Included browser tools
-
-The current workspace includes:
-
-- Batch JSONL requests for common metrics.
-- A CLI-style runner for entropy, MI, NCD, and related operations.
-- Visual editing of mixture specs for the rate-coded backends exposed in this demo.
-- Search-pipeline inspection and AIXI evaluation views.
+For local setup, the full CLI workflow, and the non-demo paths, see [Getting Started](./getting-started.html). Planner details are on [Agents](./agents.html), and reproducible benchmark notes are on [Benchmarks](./benchmarks.html).
 
 Code references:
 
 - [[code:workspace_batch]]
-
-Code references:
-
 - [[code:workspace_search]]
 - [[code:workspace_aixi]]
-
-## Launch the full stack locally
-
-Use the local binary when you want the full local feature set:
-
-```bash
-cargo build --release --features cli --bin infotheory
-./target/release/infotheory --help
-```
-
-For the planner-specific details, see [Agents](./agents.html). For reproduction against external baselines, see [Benchmarks](./benchmarks.html).

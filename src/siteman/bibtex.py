@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import html
 import re
 from dataclasses import dataclass
 
@@ -60,9 +61,30 @@ def format_entry_html(entry: BibEntry) -> str:
     venue = entry.fields.get("journal") or entry.fields.get("booktitle") or entry.fields.get("howpublished") or ""
     url = entry.fields.get("url", "")
 
-    parts = [f"{author} ({year}). <em>{title}</em>."]
+    author_html = html.escape(author)
+    year_html = html.escape(year)
+    title_html = html.escape(title)
+    venue_html = html.escape(venue)
+    url_html = html.escape(url)
+
+    parts = [f"{author_html} ({year_html}). <em>{title_html}</em>."]
+    if venue:
+        parts.append(f" {venue_html}.")
+    if url:
+        parts.append(f' <a href="{url_html}" target="_blank" rel="noopener">{url_html}</a>')
+    return "".join(parts)
+
+
+def format_entry_text(entry: BibEntry) -> str:
+    author = entry.fields.get("author", "Unknown")
+    year = entry.fields.get("year", "n.d.")
+    title = entry.fields.get("title", entry.key)
+    venue = entry.fields.get("journal") or entry.fields.get("booktitle") or entry.fields.get("howpublished") or ""
+    url = entry.fields.get("url", "")
+
+    parts = [f"{author} ({year}). {title}."]
     if venue:
         parts.append(f" {venue}.")
     if url:
-        parts.append(f' <a href="{url}" target="_blank" rel="noopener">{url}</a>')
+        parts.append(f" {url}")
     return "".join(parts)

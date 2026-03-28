@@ -10,7 +10,7 @@ import subprocess
 from typing import Any
 from urllib.parse import urlsplit
 
-from .bibtex import BibEntry, format_entry_html, parse_bibtex
+from .bibtex import BibEntry, format_entry_html, format_entry_text, parse_bibtex
 from .citations import (
     CitationMessage,
     CodeCitation,
@@ -35,6 +35,7 @@ class Page:
     source_path: pathlib.Path
     frontmatter: dict[str, Any]
     markdown_body: str
+    rendered_html_override: str | None = None
 
     @property
     def title(self) -> str:
@@ -107,6 +108,82 @@ class SiteCompiler:
 
     def _load_bib(self) -> dict[str, BibEntry]:
         return parse_bibtex(self.bib_path.read_text(encoding="utf-8"))
+
+    def _build_citations_page(self, bib_entries: dict[str, BibEntry]) -> Page:
+        return Page(
+            slug="citations",
+            source_path=self.bib_path,
+            frontmatter={
+                "title": "Citations",
+                "page_title": "InfoTheory - Citations",
+                "subtitle": "Auto-generated bibliography index for this site.",
+                "header_note": "Built automatically from site/references.bib.",
+                "description": "Generated bibliography page for the InfoTheory technical site.",
+                "formality": "formal",
+                "sidebar": False,
+            },
+            markdown_body="",
+            rendered_html_override=self._render_citations_page_html(bib_entries),
+        )
+
+    @staticmethod
+    def _citation_anchor(entry: BibEntry) -> str:
+        return f"cite-{entry.key}"
+
+    def _render_citations_page_html(self, bib_entries: dict[str, BibEntry]) -> str:
+        intro = (
+            "<section>\n"
+            "<h2>Bibliography</h2>\n"
+            "<div class=\"panel\">\n"
+            "<p>This page is generated automatically from <code>site/references.bib</code>. "
+            "Click any bibliography citation badge elsewhere on the site to jump directly to its entry here.</p>\n"
+        )
+        items: list[str] = []
+        for entry in sorted(bib_entries.values(), key=lambda item: item.key.lower()):
+            anchor = html.escape(self._citation_anchor(entry))
+            key = html.escape(entry.key)
+            title = html.escape(entry.fields.get("title", entry.key))
+            author = html.escape(entry.fields.get("author", "Unknown"))
+            year = html.escape(entry.fields.get("year", "n.d."))
+            entry_type = html.escape(entry.entry_type)
+            venue = entry.fields.get("journal") or entry.fields.get("booktitle") or entry.fields.get("howpublished") or ""
+            venue_html = html.escape(venue)
+            url = entry.fields.get("url", "")
+            url_html = html.escape(url)
+            body_parts = [
+                f'<p class="citation-entry-full">{format_entry_html(entry)}</p>',
+                '<dl class="citation-entry-meta">',
+                f"<dt>Key</dt><dd><code>{key}</code></dd>",
+                f"<dt>Type</dt><dd>{entry_type}</dd>",
+                f"<dt>Authors</dt><dd>{author}</dd>",
+                f"<dt>Year</dt><dd>{year}</dd>",
+            ]
+            if venue:
+                body_parts.append(f"<dt>Venue</dt><dd>{venue_html}</dd>")
+            if url:
+                body_parts.append(
+                    f'<dt>Source</dt><dd><a href="{url_html}" target="_blank" rel="noopener">{url_html}</a></dd>'
+                )
+            body_parts.append("</dl>")
+            items.append(
+                "<details class=\"citation-entry\" id=\"{anchor}\">"
+                "<summary>"
+                "<span class=\"citation-entry-key\">[{key}]</span> "
+                "<span class=\"citation-entry-title\">{title}</span> "
+                "<span class=\"citation-entry-summary\">{author} · {year}</span>"
+                "</summary>"
+                "<div class=\"citation-entry-body\">{body}</div>"
+                "</details>".format(
+                    anchor=anchor,
+                    key=key,
+                    title=title,
+                    author=author,
+                    year=year,
+                    body="".join(body_parts),
+                )
+            )
+        outro = "</div>\n</section>"
+        return intro + "\n".join(items) + "\n" + outro
 
     @staticmethod
     def _is_formal(page: Page) -> bool:
@@ -187,10 +264,11 @@ class SiteCompiler:
                 continue
 
             entry = bib_entries[bib_id]
-            tooltip = html.escape(format_entry_html(entry))
+            tooltip = html.escape(format_entry_text(entry))
+            href = f"./citations.html#{html.escape(self._citation_anchor(entry))}"
             replacement = (
-                f"<span class=\"citation\" data-cite=\"{html.escape(bib_id)}\" "
-                f"title=\"{tooltip}\">[{html.escape(bib_id)}]</span>"
+                f"<a class=\"citation\" data-cite=\"{html.escape(bib_id)}\" "
+                f'href="{href}" title="{tooltip}">[{html.escape(bib_id)}]</a>'
             )
             rendered_html = rendered_html.replace(marker, replacement)
 
@@ -497,6 +575,23 @@ class SiteCompiler:
             "document.querySelectorAll('[data-page-link]').forEach((el)=>{"
             "el.classList.toggle('active', el.dataset.pageLink===page);"
             "});"
+            "const activateCitationTarget=()=>{"
+            "document.querySelectorAll('.citation-entry.is-target').forEach((el)=>el.classList.remove('is-target'));"
+            "const hash=window.location.hash||'';"
+            "if(!hash.startsWith('#cite-')) return;"
+            "const entry=document.querySelector(hash);"
+            "if(!entry) return;"
+            "entry.classList.add('is-target');"
+            "if(entry.tagName==='DETAILS'){entry.open=true;}"
+            "const details=entry.closest('details.citation-entry')||entry;"
+            "if(details.tagName==='DETAILS'){details.open=true;}"
+            "const target=details.querySelector('summary')||details;"
+            "target.scrollIntoView({block:'center'});"
+            "};"
+            "window.addEventListener('hashchange',activateCitationTarget);"
+            "if(document.readyState==='loading'){"
+            "document.addEventListener('DOMContentLoaded',activateCitationTarget,{once:true});"
+            "}else{activateCitationTarget();}"
             "})();"
         )
         (self.generated_dir / "site.js").write_text(script, encoding="utf-8")
@@ -635,8 +730,9 @@ class SiteCompiler:
         if run_wasm_build:
             self._build_wasm_if_enabled()
 
-        pages = self._load_pages()
         bib_entries = self._load_bib()
+        pages = self._load_pages()
+        pages.append(self._build_citations_page(bib_entries))
         prev_manifest = load_citation_manifest(self.citation_manifest_path)
 
         self._copy_static()
@@ -650,11 +746,17 @@ class SiteCompiler:
         next_manifest: dict[str, Any] = {"pages": {}}
 
         for page in pages:
-            rendered = render_markdown(page.markdown_body)
-            rendered, citation_messages, page_state = self._resolve_citations(page, rendered, bib_entries, prev_manifest)
-            rendered, embed_messages = self._inject_embeds(page.slug, rendered)
-            rendered = self._apply_markdown_sections(rendered)
-            rendered = self._convert_code_reference_blocks(rendered)
+            if page.rendered_html_override is None:
+                rendered = render_markdown(page.markdown_body)
+                rendered, citation_messages, page_state = self._resolve_citations(page, rendered, bib_entries, prev_manifest)
+                rendered, embed_messages = self._inject_embeds(page.slug, rendered)
+                rendered = self._apply_markdown_sections(rendered)
+                rendered = self._convert_code_reference_blocks(rendered)
+            else:
+                rendered = page.rendered_html_override
+                citation_messages = []
+                embed_messages = []
+                page_state = {"code_citations": {}}
 
             page_messages = citation_messages + embed_messages
             page_messages += self._validate_metadata_leak(page, rendered)

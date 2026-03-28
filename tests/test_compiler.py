@@ -31,6 +31,7 @@ def test_compile_generates_core_outputs_and_manifest() -> None:
     assert (GENERATED_DIR / "agents.html").exists()
     assert (GENERATED_DIR / "benchmarks.html").exists()
     assert (GENERATED_DIR / "library.html").exists()
+    assert (GENERATED_DIR / "citations.html").exists()
     assert (GENERATED_DIR / "about.html").exists()
     assert (GENERATED_DIR / "cmr.html").exists()
     assert (GENERATED_DIR / "sitemap.xml").exists()
@@ -95,6 +96,9 @@ def test_workspace_page_preserves_hosted_controls() -> None:
     assert '"op":"metrics"' not in workspace_js
     assert 'id="workspace-wasm"' in index_html
     assert "Workspace" in index_html
+    assert "Included browser tools" not in index_html
+    assert "Launch the full stack locally" not in index_html
+    assert './getting-started.html' in index_html
 
 
 def test_compile_generates_python_api_docs_and_sidebar_link() -> None:
@@ -125,6 +129,31 @@ def test_cmr_bibliography_citations_resolve() -> None:
     result = compiler.compile(run_wasm_build=False, run_python_docs_build=False)
     cmr_errors = [m for m in result.messages if m.page_slug == "cmr" and m.level == "error"]
     assert cmr_errors == []
+
+
+def test_bibliography_citations_link_to_generated_citations_page() -> None:
+    compiler = _compiler()
+    _compile_fast(compiler)
+    library_html = (GENERATED_DIR / "library.html").read_text(encoding="utf-8")
+
+    assert 'href="./citations.html#cite-kim2026_aiqi"' in library_html
+    assert 'href="./citations.html#cite-veness2012_aixiens"' in library_html
+    assert 'data-page-link="citations"' not in library_html
+
+
+def test_generated_citations_page_contains_targetable_entries() -> None:
+    compiler = _compiler()
+    _compile_fast(compiler)
+    citations_html = (GENERATED_DIR / "citations.html").read_text(encoding="utf-8")
+    site_js = (GENERATED_DIR / "site.js").read_text(encoding="utf-8")
+
+    assert 'id="cite-kim2026_aiqi"' in citations_html
+    assert 'id="cite-veness2012_aixiens"' in citations_html
+    assert "A Model-Free Universal AI" in citations_html
+    assert "On Ensemble Techniques for AIXI Approximation" in citations_html
+    assert "http://www.hutter1.net/publ/aixiens.pdf" in citations_html
+    assert "citation-entry" in citations_html
+    assert "activateCitationTarget" in site_js
 
 
 def test_missing_embed_widget_raises_on_formal_page(tmp_path: pathlib.Path) -> None:

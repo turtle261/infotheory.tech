@@ -125,7 +125,7 @@ The central predictive model class is `RateBackend`. Library operations such as 
 
 Mamba is not a vague future idea here; the repository already contains a deterministic CPU Mamba-1 runtime and exposes it through the shared backend surface [@gu2023_mamba].
 
-`RateBackend::Mixture` is the ensemble model-class mechanism. It combines a list of `RateBackend` experts into one predictive model. `Bayes`, `Switching`, and `Convex` follow *On Ensemble Techniques for AIXI Approximation*; `FadingBayes`, `Mdl`, and `Neural` are extensions implemented in this repository.
+`RateBackend::Mixture` is the ensemble model-class mechanism. It combines a list of `RateBackend` experts into one predictive model. `Bayes`, `Switching`, and `Convex` follow *On Ensemble Techniques for AIXI Approximation* [@veness2012_aixiens]; `FadingBayes`, `Mdl`, and `Neural` are extensions implemented in this repository.
 
 Code references:
 
@@ -146,7 +146,7 @@ Code references:
 
 On the agent side, MC-AIXI and AIQI are not separate projects bolted onto the repo. They share the same environment layer, use the same backend abstractions, and are configured from the same codebase.
 
-Both planners can also take a `rate_backend` object using the same `RateBackend` schema and mixture parser as the rest of the repo, including the browser mixture editor. This is how the library's shared model class becomes the planner world model. In practice that means Bayes and Convex mixtures are exposed directly, while Switching uses the fixed-share update from *On Ensemble Techniques for AIXI Approximation* with a constant switch-rate `alpha`; FadingBayes, Mdl, and Neural remain explicit extensions.
+Both planners can also take a `rate_backend` object using the same `RateBackend` schema and mixture parser as the rest of the repo, including the browser mixture editor. This is how the library's shared model class becomes the planner world model. In practice that means Bayes and Convex mixtures are exposed directly, while Switching uses the fixed-share update from *On Ensemble Techniques for AIXI Approximation* [@veness2012_aixiens] with a constant switch-rate `alpha`; FadingBayes, Mdl, and Neural remain explicit extensions.
 
 For the planner-specific details, see [Agents](./agents.html).
 

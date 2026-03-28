@@ -29,8 +29,8 @@ Routing is competitive: each router independently evaluates incoming messages ag
 
 CMR is defined in Matt Mahoney's paper on distributed artificial general intelligence. The full specification is available at:
 
-- [mattmahoney.net/agi2.html](http://mattmahoney.net/agi2.html) - Distributed AGI design (V2.2, August 2024), defining the CMR protocol in Section 3 and Appendix A [@mahoney_agi2]
-- [mattmahoney.net/agi.html](http://mattmahoney.net/agi.html) - Earlier AGI design discussing the theoretical foundations [@mahoney_agi]
+- [mattmahoney.net/agi2.html](http://mattmahoney.net/agi2.html) - Distributed AGI design (V2.2, Oct. 13, 2008), defining the CMR protocol in Section 3 and Appendix A [@mahoney_agi2]
+- [mattmahoney.net/agi.html](http://mattmahoney.net/agi.html) - Earlier 2007 AGI design discussing the theoretical foundations [@mahoney_agi]
 
 The specification covers the message format (signature, routing header with strictly descending timestamps, length-prefixed body), router behavior (caching, distance-based forwarding, flood control, intrinsic-dependence spam filtering), transport methods (HTTP, HTTPS, UDP, SMTP, SSH), and key exchange (RSA, Diffie-Hellman, clear exchange over secure channels).
 

@@ -71,7 +71,7 @@ For quick relative comparisons inside this repository, use:
 scripts/bench_aiqi_vs_aixi.sh
 ```
 
-This harness is intentionally narrow. It compares the two planners in this repository; it is not a reproduction of *A Model-Free Universal AI* and it is not an external cross-implementation benchmark.
+This harness is intentionally narrow. It compares the two planners in this repository; it is not a reproduction of *A Model-Free Universal AI* [@kim2026_aiqi] and it is not an external cross-implementation benchmark.
 
 Code references:
 

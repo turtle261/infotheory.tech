@@ -99,7 +99,7 @@ In practice, the planner is not tied to one single world model. The implementati
 
 MC-AIXI can also take a full `rate_backend` object using the same backend schema used by the library, CLI, Python bindings, and browser workspace, including nested mixture configurations.
 
-For mixture families, `Bayes` and `Convex` are exposed directly from *On Ensemble Techniques for AIXI Approximation*, while `Switching` follows the fixed-share update from *On Ensemble Techniques for AIXI Approximation* with a constant switch-rate `alpha`. `FadingBayes`, `Mdl`, and `Neural` remain available as extensions. Recursive `zpaq` backends are intentionally rejected in generic `rate_backend` configurations because they cannot roll predictor state backward after hypothetical actions, which is the reversible action-conditioning requirement used by *A Monte-Carlo AIXI Approximation*.
+For mixture families, `Bayes` and `Convex` are exposed directly from *On Ensemble Techniques for AIXI Approximation* [@veness2012_aixiens], while `Switching` follows the fixed-share update from *On Ensemble Techniques for AIXI Approximation* with a constant switch-rate `alpha`. `FadingBayes`, `Mdl`, and `Neural` remain available as extensions. Recursive `zpaq` backends are intentionally rejected in generic `rate_backend` configurations because they cannot roll predictor state backward after hypothetical actions, which is the reversible action-conditioning requirement used by *A Monte-Carlo AIXI Approximation*.
 
 Code references:
 
@@ -109,9 +109,9 @@ Code references:
 
 ## AIQI
 
-AIQI is present as a first-class planner, not a note for future work. The implementation follows the model-free H-step return framing from *A Model-Free Universal AI* and validates the constraints used there directly in configuration: `N >= H`, `discount_gamma in (0, 1)`, and `baseline_exploration in (0, 1]` [@kim2026_aiqi].
+AIQI is present as a first-class planner, not a note for future work. The implementation follows the model-free H-step return framing from *A Model-Free Universal AI* [@kim2026_aiqi] and validates the constraints used there directly in configuration: `N >= H`, `discount_gamma in (0, 1)`, and `baseline_exploration in (0, 1]`.
 
-The direct configuration matching *A Model-Free Universal AI* is `algorithm: "ac-ctw"` or `algorithm: "ctw"`. The codebase also extends AIQI to other compatible predictors, including generic `rate_backend` mixtures, while intentionally rejecting ZPAQ-backed predictors because AIQI needs exact frozen predictor states during planning.
+The direct configuration matching *A Model-Free Universal AI* [@kim2026_aiqi] is `algorithm: "ac-ctw"` or `algorithm: "ctw"`. The codebase also extends AIQI to other compatible predictors, including generic `rate_backend` mixtures, while intentionally rejecting ZPAQ-backed predictors because AIQI needs exact frozen predictor states during planning.
 
 Code references:
 
